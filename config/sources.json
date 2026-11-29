@@ -31,7 +31,7 @@
   "mainline_ref": {
     "name": "xiaomipad-8pro-mainline",
     "url": "https://github.com/yzddmr6/xiaomipad-8pro-mainline.git",
-    "commit": "6c85c11fb3aba1c101330c9dfbfa5f93fafb1700",
+    "commit": "9654edb8cb726eafec34afb77602b3e4bca56527",
     "apt_release_url": "https://github.com/yzddmr6/xiaomipad-8pro-mainline/releases/download/apt"
   },
   "sunuefi": {
