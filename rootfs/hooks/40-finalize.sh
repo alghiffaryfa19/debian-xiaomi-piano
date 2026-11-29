@@ -30,6 +30,10 @@ for unit in "${UNITS[@]}"; do
     fi
 done
 
+# Disable piano-keyboard-auth: devauth TZApp returns 0xaa000006 without sending a token,
+# leaving /dev/nanosic_auth open and causing 5 s IRQ stalls in hid-nanosic-wn8030.
+systemctl disable piano-keyboard-auth.service 2>/dev/null || true
+
 # Enable PAM fprintd authentication for lock screen, sudo, and Polkit
 if command -v pam-auth-update >/dev/null 2>&1; then
     pam-auth-update --enable fprintd --force || true
