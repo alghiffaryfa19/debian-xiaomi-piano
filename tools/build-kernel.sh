@@ -28,12 +28,13 @@ read -r -a PATCHES <<< "${KMETA[4]}"
 
 mkdir -p "$DEBS_OUT"
 shopt -s nullglob
-EXISTING_KDEB=("$DEBS_OUT"/linux-image-*"${KRELEASE#*-}"*_arm64.deb)
+EXISTING_KDEB=("$DEBS_OUT"/linux-image-"${KRELEASE}"_*_arm64.deb)
 if (( ${#EXISTING_KDEB[@]} > 0 )) && [[ "${FORCE_KERNEL_REBUILD:-0}" != "1" ]]; then
     echo "[kernel] Cached kernel package already exists: ${EXISTING_KDEB[0]}"
     echo "[kernel] Skipping kernel compilation (set FORCE_KERNEL_REBUILD=1 to rebuild)."
     exit 0
 fi
+rm -f "$DEBS_OUT"/linux-image-*_arm64.deb
 
 if [[ ! -d "$KSRC" || ! -d "$FP_SRC" ]]; then
     python3 "$ROOT/tools/fetch-sources.py" --only kernel
@@ -66,6 +67,9 @@ else
 fi
 
 mkdir -p "$KOUT" "$DEBS_OUT"
+# Suppress -g<sha>-dirty suffix from scripts/setlocalversion when DTS patches are applied
+: > "$KSRC/.scmversion"
+export ARCH=arm64
 make "${MAKE_ARGS[@]}" defconfig
 
 FRAG_PATHS=()
@@ -73,7 +77,7 @@ for f in "${REL_FRAGS[@]}"; do FRAG_PATHS+=( "$KSRC/$f" ); done
 for f in "${EXTRA_FRAGS[@]}"; do FRAG_PATHS+=( "$ROOT/$f" ); done
 
 "$KSRC/scripts/kconfig/merge_config.sh" -m -O "$KOUT" "$KOUT/.config" "${FRAG_PATHS[@]}"
-LOCAL_SUFFIX="-${KRELEASE#*-}"
+LOCAL_SUFFIX="-${KRELEASE##*-}"
 "$KSRC/scripts/config" --file "$KOUT/.config" \
     --set-str LOCALVERSION "$LOCAL_SUFFIX" \
     --disable LOCALVERSION_AUTO \
@@ -87,10 +91,9 @@ if ! make "${MAKE_ARGS[@]}" rustavailable >/dev/null 2>&1; then
 fi
 
 make "${MAKE_ARGS[@]}" olddefconfig
-REAL_REL="$(make -s "${MAKE_ARGS[@]}" kernelrelease)"
-echo "[kernel] Building Linux kernel release: $REAL_REL"
-
 make "${MAKE_ARGS[@]}" -j"$(nproc)" Image dtbs modules
+REAL_REL="$(cat "$KOUT/include/config/kernel.release")"
+echo "[kernel] Built Linux kernel release: $REAL_REL"
 
 # Build out-of-tree BigfootACA xiaomi-fp-uio.ko against the exact kernel build directory
 echo "[kernel] Building out-of-tree module: xiaomi-fp-uio.ko"

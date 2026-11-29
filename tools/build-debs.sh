@@ -138,6 +138,15 @@ for deb in "$APT_CACHE"/*.deb; do
         mkdir -p "$DS_STAGE/etc/piano"
         cp -f "$ROOT/rootfs/overlay/etc/piano/layout.json" "$DS_STAGE/etc/piano/layout.json"
         chmod 755 "$DS_STAGE/usr/libexec/piano/piano-grow-root"
+        for script in postinst postrm prerm; do
+            if [[ -f "$DS_STAGE/DEBIAN/$script" ]]; then
+                sed -i \
+                    -e 's/piano-slot-success\.service //g' \
+                    -e 's/piano-emergency-android\.service //g' \
+                    -e 's/piano-emergency-android\.service//g' \
+                    "$DS_STAGE/DEBIAN/$script"
+            fi
+        done
         dpkg-deb --root-owner-group --build "$DS_STAGE" "$DEBS_OUT/$base"
     else
         cp -f "$deb" "$DEBS_OUT/$base"
