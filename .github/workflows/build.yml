@@ -63,6 +63,24 @@ jobs:
       - name: Run pre-build sanity & leak checks
         run: ./build.sh check
 
+      - name: Cache built kernel .deb package
+        id: cache-kernel-deb
+        uses: actions/cache@v4
+        with:
+          path: build/debs/linux-image-*_arm64.deb
+          key: kernel-deb-arm64-${{ hashFiles('config/sources.json', 'kernel/**', 'tools/build-kernel.sh') }}
+
+      - name: Cache ccache and downloaded upstream packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ccache
+            build/sunuefi
+            build/pkg-work/yzddmr6-apt
+          key: build-cache-arm64-${{ hashFiles('config/sources.json') }}-${{ github.run_id }}
+          restore-keys: |
+            build-cache-arm64-${{ hashFiles('config/sources.json') }}-
+
       - name: Resolve build mode & private overlay
         id: mode
         env:
@@ -87,7 +105,12 @@ jobs:
 
       - name: Fetch pinned upstream sources & Project-SunUEFI release
         run: |
-          ./build.sh sources
+          if [[ "${{ steps.cache-kernel-deb.outputs.cache-hit }}" != "true" ]]; then
+            python3 tools/fetch-sources.py --only kernel
+          fi
+          python3 tools/fetch-sources.py --only mainline_ref
+          python3 tools/fetch-sources.py --only sunuefi
+          python3 tools/fetch-sources.py --only fingerprint
           ./build.sh sunuefi
 
       - name: Build Linux 7.4-rc2 kernel & xiaomi-fp-uio module

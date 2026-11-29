@@ -10,11 +10,6 @@ FP_SRC="${FP_SOURCE:-$ROOT/build/sources/xiaomi-piano-libfprint-gfpia}"
 KOUT="${KERNEL_OUT:-$ROOT/build/kernel-out}"
 DEBS_OUT="${DEBS_OUT:-$ROOT/build/debs}"
 
-if [[ ! -d "$KSRC" || ! -d "$FP_SRC" ]]; then
-    python3 "$ROOT/tools/fetch-sources.py" --only kernel
-    python3 "$ROOT/tools/fetch-sources.py" --only fingerprint
-fi
-
 readarray -t KMETA < <(python3 - "$ROOT/config/sources.json" <<'PY'
 import json, sys
 k = json.load(open(sys.argv[1]))["kernel"]
@@ -31,6 +26,20 @@ read -r -a REL_FRAGS <<< "${KMETA[2]}"
 read -r -a EXTRA_FRAGS <<< "${KMETA[3]}"
 read -r -a PATCHES <<< "${KMETA[4]}"
 
+mkdir -p "$DEBS_OUT"
+shopt -s nullglob
+EXISTING_KDEB=("$DEBS_OUT"/linux-image-*"${KRELEASE#*-}"*_arm64.deb)
+if (( ${#EXISTING_KDEB[@]} > 0 )) && [[ "${FORCE_KERNEL_REBUILD:-0}" != "1" ]]; then
+    echo "[kernel] Cached kernel package already exists: ${EXISTING_KDEB[0]}"
+    echo "[kernel] Skipping kernel compilation (set FORCE_KERNEL_REBUILD=1 to rebuild)."
+    exit 0
+fi
+
+if [[ ! -d "$KSRC" || ! -d "$FP_SRC" ]]; then
+    python3 "$ROOT/tools/fetch-sources.py" --only kernel
+    python3 "$ROOT/tools/fetch-sources.py" --only fingerprint
+fi
+
 # Apply patches idempotently
 for p in "${PATCHES[@]}"; do
     PATCH_FILE="$ROOT/$p"
@@ -45,7 +54,15 @@ done
 HOST_ARCH="$(uname -m)"
 MAKE_ARGS=( -C "$KSRC" O="$KOUT" ARCH=arm64 LOCALVERSION= )
 if [[ "$HOST_ARCH" != "aarch64" && "$HOST_ARCH" != "arm64" ]]; then
-    MAKE_ARGS+=( CROSS_COMPILE="${CROSS_COMPILE:-aarch64-linux-gnu-}" )
+    CROSS_PREFIX="${CROSS_COMPILE:-aarch64-linux-gnu-}"
+    MAKE_ARGS+=( CROSS_COMPILE="$CROSS_PREFIX" )
+    if command -v ccache >/dev/null 2>&1; then
+        MAKE_ARGS+=( CC="ccache ${CROSS_PREFIX}gcc" )
+    fi
+else
+    if command -v ccache >/dev/null 2>&1; then
+        MAKE_ARGS+=( CC="ccache gcc" )
+    fi
 fi
 
 mkdir -p "$KOUT" "$DEBS_OUT"

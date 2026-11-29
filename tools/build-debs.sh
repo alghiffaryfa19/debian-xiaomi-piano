@@ -13,7 +13,9 @@ DEBS_OUT="${DEBS_OUT:-$ROOT/build/debs}"
 WORK="$ROOT/build/pkg-work"
 
 if [[ ! -d "$MAINLINE" || ! -d "$SUNUEFI" || ! -d "$FPREPO" ]]; then
-    python3 "$ROOT/tools/fetch-sources.py"
+    python3 "$ROOT/tools/fetch-sources.py" --only mainline_ref
+    python3 "$ROOT/tools/fetch-sources.py" --only sunuefi
+    python3 "$ROOT/tools/fetch-sources.py" --only fingerprint
 fi
 
 mkdir -p "$DEBS_OUT" "$WORK"
@@ -154,7 +156,10 @@ if [[ "$(uname -m)" != "aarch64" && "$(uname -m)" != "arm64" ]]; then
 fi
 
 # Compile qcomtee-fs-supplicant, qcomtee-qseecom, xiaomi-fp-run
-KSRC_HEADERS="$SOURCES/linux-sm8750/include/uapi"
+KSRC_HEADERS="$ROOT/kernel/uapi"
+if [[ ! -f "$KSRC_HEADERS/linux/tee.h" ]]; then
+    KSRC_HEADERS="$SOURCES/linux-sm8750/include/uapi"
+fi
 KPROP_HEADERS=""
 if [[ -f "$KSRC_HEADERS/linux/tee.h" ]]; then
     KPROP_HEADERS="-I$KSRC_HEADERS"
