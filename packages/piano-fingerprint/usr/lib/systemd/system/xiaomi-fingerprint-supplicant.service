@@ -1,0 +1,13 @@
+[Unit]
+Description=Secure storage supplicant for Xiaomi Pad 8 Pro Goodix fingerprint TA
+Before=fprintd.service
+
+[Service]
+Type=exec
+ExecStartPre=/bin/mkdir -p /var/lib/xiaomi-fingerprint
+ExecStart=/usr/bin/qcomtee-fs-supplicant --state-root /var/lib/xiaomi-fingerprint
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

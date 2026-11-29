@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Assemble the Debian 14 (Forky) arm64 + KDE Plasma Mobile rootfs in build/rootfs/.
+set -euo pipefail
+
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOTFS_DIR="${ROOTFS_DIR:-$ROOT/build/rootfs}"
+DEBS_DIR="${DEBS_OUT:-$ROOT/build/debs}"
+
+if [[ "$(id -u)" -ne 0 ]]; then
+    echo "ERROR: build-rootfs.sh must run as root (or via sudo)." >&2
+    exit 1
+fi
+
+# Load defaults, then private/build.env if available
+source "$ROOT/config/defaults.env"
+PRIV_DIR="$("$ROOT/tools/sync-private.sh")"
+if [[ -n "$PRIV_DIR" && -f "$PRIV_DIR/build.env" ]]; then
+    echo "[rootfs] Loading build configuration from $PRIV_DIR/build.env"
+    set -a
+    # shellcheck disable=SC1090
+    source "$PRIV_DIR/build.env"
+    set +a
+fi
+
+export PIANO_USER PIANO_PASSWORD PIANO_PASSWORD_HASH PIANO_HOSTNAME \
+       PIANO_LOCALE PIANO_TIMEZONE PIANO_AUTOLOGIN PIANO_SSH_AUTHORIZED_KEYS \
+       PIANO_GENERIC_MODE
+
+readarray -t CFG < <(python3 - "$ROOT/config/debian-forky.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+print(d["suite"])
+print(d["arch"])
+print(d["mirror"])
+print(",".join(d["components"]))
+print(",".join(d["base_packages"] + d["plasma_mobile_packages"]))
+PY
+)
+SUITE="${CFG[0]}"
+ARCH="${CFG[1]}"
+MIRROR="${CFG[2]}"
+COMPONENTS="${CFG[3]}"
+PACKAGES="${CFG[4]}"
+
+rm -rf "$ROOTFS_DIR"
+mkdir -p "$ROOTFS_DIR"
+
+echo "[rootfs] Bootstrapping Debian 14 ($SUITE) [$ARCH] + Plasma Mobile..."
+if command -v mmdebstrap >/dev/null 2>&1; then
+    mmdebstrap \
+        --architectures="$ARCH" \
+        --components="$COMPONENTS" \
+        --include="$PACKAGES" \
+        "$SUITE" "$ROOTFS_DIR" "$MIRROR"
+else
+    debootstrap \
+        --arch="$ARCH" \
+        --components="$COMPONENTS" \
+        --include="$PACKAGES" \
+        "$SUITE" "$ROOTFS_DIR" "$MIRROR"
+fi
+
+echo "[rootfs] Applying static rootfs overlay..."
+cp -a "$ROOT/rootfs/overlay/." "$ROOTFS_DIR/"
+mkdir -p "$ROOTFS_DIR/boot/efi"
+
+mount_Pseudo() {
+    mount -t proc proc "$ROOTFS_DIR/proc"
+    mount -t sysfs sysfs "$ROOTFS_DIR/sys"
+    mount --bind /dev "$ROOTFS_DIR/dev"
+    mount --bind /dev/pts "$ROOTFS_DIR/dev/pts"
+}
+umount_Pseudo() {
+    umount -lf "$ROOTFS_DIR/dev/pts" 2>/dev/null || true
+    umount -lf "$ROOTFS_DIR/dev" 2>/dev/null || true
+    umount -lf "$ROOTFS_DIR/sys" 2>/dev/null || true
+    umount -lf "$ROOTFS_DIR/proc" 2>/dev/null || true
+}
+trap umount_Pseudo EXIT
+mount_Pseudo
+
+export SUNUEFI_OFFLINE_ROOTFS=1
+
+echo "[rootfs] Running Hook 10: User & Auto-Login setup..."
+"$ROOT/rootfs/hooks/10-user-setup.sh" "$ROOTFS_DIR"
+
+echo "[rootfs] Running Hook 20: Installing Piano kernel & hardware packages..."
+"$ROOT/rootfs/hooks/20-install-debs.sh" "$ROOTFS_DIR" "$DEBS_DIR"
+
+echo "[rootfs] Running Hook 30: Injecting private per-unit files..."
+"$ROOT/rootfs/hooks/30-inject-private.sh" "$ROOTFS_DIR" "$PRIV_DIR"
+
+echo "[rootfs] Running Hook 40: Finalizing services, PAM fprintd, and dracut initramfs..."
+"$ROOT/rootfs/hooks/40-finalize.sh" "$ROOTFS_DIR"
+
+umount_Pseudo
+trap - EXIT
+echo "[rootfs] Rootfs ready at: $ROOTFS_DIR"

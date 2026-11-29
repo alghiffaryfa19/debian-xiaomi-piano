@@ -1,0 +1,59 @@
+From: debian-xiaomi-piano <builder@localhost>
+Subject: [PATCH] arm64: dts: qcom: sm8750-xiaomi-piano: add Goodix side fingerprint node
+
+Add PM8550 LDO9 (vreg_l9b_3p3, 3.296-3.3V), TLMM GPIO85 IRQ pin state, and
+the Goodix GF3656ZS1 / xiaomi-fp UIO node (reset GPIO73, IRQ GPIO85) so
+the out-of-tree xiaomi-fp-uio driver can manage sensor power, reset, and
+wake interrupts while TrustZone handles SPI transactions.
+
+SPDX-License-Identifier: GPL-2.0-only
+---
+--- a/arch/arm64/boot/dts/qcom/sm8750-xiaomi-piano.dts
++++ b/arch/arm64/boot/dts/qcom/sm8750-xiaomi-piano.dts
+@@ -254,6 +254,17 @@
+ 	 * consumes them: an enabled boot-on fixed regulator without a consumer
+ 	 * would be switched off by the regulator core 30 s after boot.
+ 	 */
++	/* Side fingerprint sensor (Goodix GF3656ZS1 via QTEE + xiaomi-fp-uio). */
++	fingerprint {
++		compatible = "goodix,gf3656zs1", "xiaomi,xiaomi-fp";
++		vdd-supply = <&vreg_l9b_3p3>;
++		reset-gpios = <&tlmm 73 GPIO_ACTIVE_LOW>;
++		irq-gpios = <&tlmm 85 GPIO_ACTIVE_HIGH>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&fp_irq_default>;
++		wakeup-source;
++	};
++
+ 	panel_vsn: regulator-panel-vsn {
+ 		compatible = "regulator-fixed";
+ 		regulator-name = "display_panel_vsn";
+@@ -569,6 +580,14 @@
+ 		};
+ 
+ 		/* Stock keyboard bridge dvdd (1800000 uV request, VSET reads 1800 mV). */
++		/* Goodix side fingerprint sensor VDD (3.296V-3.300V on PM8550 LDO9). */
++		vreg_l9b_3p3: ldo9 {
++			regulator-name = "vreg_l9b_3p3";
++			regulator-min-microvolt = <3296000>;
++			regulator-max-microvolt = <3300000>;
++			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
++		};
++
+ 		vreg_l11b_1p8: ldo11 {
+ 			regulator-name = "vreg_l11b_1p8";
+ 			regulator-min-microvolt = <1800000>;
+@@ -1977,6 +1996,13 @@
+ 	};
+ 
+ 	/* Stock cnss_wlan_en_sleep: WLAN held off unless its sequencer target is on. */
++	fp_irq_default: fp-irq-default-state {
++		pins = "gpio85";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-pull-down;
++	};
++
+ 	wlan_en: wlan-en-state {
+ 		pins = "gpio16";
+ 		function = "gpio";

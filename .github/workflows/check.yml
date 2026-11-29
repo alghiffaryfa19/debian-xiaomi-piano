@@ -1,0 +1,17 @@
+name: Repository Sanity & Leak Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    name: Syntax, JSON & Leak Guard
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run repository checks
+        run: ./build.sh check

@@ -1,0 +1,25 @@
+# Third-Party Notices and Upstream Credits
+
+This repository integrates and adapts work from the following upstream projects
+for the Xiaomi Pad 8 Pro (`xiaomi,piano`, Qualcomm Snapdragon 8 Elite / SM8750):
+
+1. **yzddmr6/xiaomipad-8pro-mainline** & **yzddmr6/linux-sm8750**
+   - URL: https://github.com/yzddmr6/xiaomipad-8pro-mainline
+   - Kernel URL: https://github.com/yzddmr6/linux-sm8750
+   - License: MIT (integration code), GPL-2.0-only (Linux kernel and kernel-derived tools), per-component licenses for Mesa/hexagonrpc/libssc/TinyALSA/AudioReach.
+   - Provides: Mainline Linux 7.4-rc2 kernel, device tree, stock firmware locks, Adreno 830 Mesa patches, touchscreen daemon (`piano-thp`), sensor stack (`piano-sensors`, `piano-iio-sensor-proxy`), audio topologies & UCM2, camera daemon (`piano-camerad`), Qualcomm Iris VA-API driver (`piano-iris-vaapi`), charging policy, USB developer mode, and stylus radio helper.
+
+2. **slwyts/Project-SunUEFI**
+   - URL: https://github.com/slwyts/Project-SunUEFI
+   - License: Per-file licenses (BSD-2-Clause-Patent for EDK2/UEFI, MIT / GPL-2.0 for Linux tooling).
+   - Provides: Combined BOOT + EDK2 UEFI firmware (`SunUEFI-Module.zip`), `sunuefi_esp` / `sunuefi_root` boot architecture, `EFI_DT_FIXUP_PROTOCOL` runtime memory/panel/RTC/Gunyah handoff, `piano-next-boot` boot selector utility, and KDE/SDDM Wayland display configuration patterns.
+
+3. **BigfootACA/xiaomi-piano-libfprint-gfpia**
+   - URL: https://github.com/BigfootACA/xiaomi-piano-libfprint-gfpia
+   - License: GPL-2.0-or-later (DT binding: GPL-2.0-or-later OR BSD-2-Clause; combined `libfprint-2.so` distributed under GPL-2.0-or-later).
+   - Provides: Out-of-tree `xiaomi-fp-uio` kernel driver, `qcomtee-fs-supplicant` secure storage service, `goodix-gfpia-gen.py` payload generator, `xiaomi_piano` libfprint match-on-chip driver (`gfpia`, `gfpia-tee`), and `fprintd` systemd integration.
+
+Stock device firmware and per-unit calibration/TA blobs remain the property of
+their respective rights holders and are governed by their original terms. Per-unit
+data (`thp-calibration.json`, radio MAC addresses, factory sensor registry, and
+Goodix TA blobs) is never stored in or distributed by this public repository.

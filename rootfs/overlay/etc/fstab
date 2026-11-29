@@ -1,0 +1,3 @@
+# /etc/fstab: static file system information for Xiaomi Pad 8 Pro (Project-SunUEFI)
+LABEL=PIANOROOT    /          ext4  defaults,noatime,errors=remount-ro  0 1
+LABEL=SUNUEFI_ESP  /boot/efi  vfat  umask=0077,nofail                   0 2

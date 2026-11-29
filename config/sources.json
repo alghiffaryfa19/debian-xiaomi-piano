@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "kernel": {
+    "name": "linux-sm8750",
+    "url": "https://github.com/yzddmr6/linux-sm8750.git",
+    "commit": "51d28211803b96101b444a762da201166cac8187",
+    "branch": "main",
+    "upstream_tag": "v7.4-rc2",
+    "kernel_release": "7.4.0-rc2-piano110",
+    "dtb": "arch/arm64/boot/dts/qcom/sm8750-xiaomi-piano-desktop.dtb",
+    "release_config_fragments": [
+      "arch/arm64/configs/sm8750-netfilter.config",
+      "arch/arm64/configs/sm8750-peripherals.config",
+      "arch/arm64/configs/sm8750-waydroid.config",
+      "arch/arm64/configs/sm8750-snap.config",
+      "arch/arm64/configs/sm8750-virt.config",
+      "arch/arm64/configs/sm8750-desktop.config",
+      "arch/arm64/configs/piano-diagnostic.config",
+      "arch/arm64/configs/piano-desktop-diag.config",
+      "arch/arm64/configs/piano-persistent.config",
+      "arch/arm64/configs/piano-release.config"
+    ],
+    "extra_config_fragments": [
+      "kernel/configs/piano-debian-sunuefi.config"
+    ],
+    "patches": [
+      "kernel/patches/0001-arm64-dts-qcom-piano-add-fingerprint.patch"
+    ]
+  },
+  "mainline_ref": {
+    "name": "xiaomipad-8pro-mainline",
+    "url": "https://github.com/yzddmr6/xiaomipad-8pro-mainline.git",
+    "commit": "6c85c11fb3aba1c101330c9dfbfa5f93fafb1700",
+    "apt_release_url": "https://github.com/yzddmr6/xiaomipad-8pro-mainline/releases/download/apt"
+  },
+  "sunuefi": {
+    "name": "Project-SunUEFI",
+    "url": "https://github.com/slwyts/Project-SunUEFI.git",
+    "commit": "66d6f2a2bffa5e9f8d6aaf37a40ed16fa60af765",
+    "release_version": "v1.0.0",
+    "release_base_url": "https://sunuefi-repo.okassets.uk/releases/v1.0.0",
+    "artifacts": {
+      "SunUEFI-Module.zip": {
+        "url": "https://sunuefi-repo.okassets.uk/releases/v1.0.0/SunUEFI-Module.zip",
+        "sha256": "999a7fbb2b0bb642563d22b3223a0b58d2ec0f6b1db9e13f274878fc7a1dcb97"
+      },
+      "SunUEFI-UEFI-Fastboot.zip": {
+        "url": "https://sunuefi-repo.okassets.uk/releases/v1.0.0/SunUEFI-UEFI-Fastboot.zip",
+        "sha256": "81ba3a8fed93c4bc4682f651a7fe05f9eb5189f1e38b6ebcfbc8e64da4152a46"
+      }
+    }
+  },
+  "fingerprint": {
+    "name": "xiaomi-piano-libfprint-gfpia",
+    "url": "https://github.com/BigfootACA/xiaomi-piano-libfprint-gfpia.git",
+    "commit": "7ecf141d68a82a1a79cfa33ac59c01177447c404",
+    "libfprint_version": "1.94.100",
+    "libfprint_url": "https://gitlab.freedesktop.org/libfprint/libfprint/-/archive/v1.94.100/libfprint-v1.94.100.tar.gz",
+    "models": {
+      "cap_s_2": {
+        "libgf_hal_offset": "0x39c3e0",
+        "bytes": 308544,
+        "sha256": "01829194c8a1e00b7bf1cc0440043bc5ee45057791f1f1ab410f8119bc10ae4e"
+      },
+      "mistouch": {
+        "libgf_hal_offset": "0x094da0",
+        "bytes": 298120,
+        "sha256": "422741920cb2a0e508241e9d1b7c824f7304f15e638b1576423c6fb99f99ec71"
+      }
+    }
+  }
+}

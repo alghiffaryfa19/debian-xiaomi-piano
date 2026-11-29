@@ -1,0 +1,7 @@
+{
+  "bootloader": "sunuefi",
+  "root_label": "PIANOROOT",
+  "root_partlabel": "sunuefi_root",
+  "esp_label": "SUNUEFI_ESP",
+  "esp_partlabel": "sunuefi_esp"
+}

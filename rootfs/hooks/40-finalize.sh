@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Hook 40: Enable services, configure PAM fingerprint auth, build dracut initramfs, and scrub caches.
+set -euo pipefail
+
+ROOTFS="${1:?Usage: 40-finalize.sh <rootfs-dir>}"
+
+chroot "$ROOTFS" /bin/bash -e <<'CHROOT_EOF'
+export DEBIAN_FRONTEND=noninteractive
+
+# Enable essential system, desktop, hardware, and fingerprint services
+UNITS=(
+    NetworkManager.service
+    sddm.service
+    bluetooth.service
+    fprintd.service
+    xiaomi-fingerprint-supplicant.service
+    piano-grow-root.service
+    piano-charging.service
+    piano-pen-radio.service
+    piano-hexagonrpcd-sns.service
+    piano-iio-sensor-proxy.service
+    piano-camerad.service
+    systemd-timesyncd.service
+)
+
+for unit in "${UNITS[@]}"; do
+    if [[ -f "/usr/lib/systemd/system/$unit" || -f "/lib/systemd/system/$unit" || -f "/etc/systemd/system/$unit" ]]; then
+        systemctl enable "$unit" 2>/dev/null || true
+    fi
+done
+
+# Enable PAM fprintd authentication for lock screen, sudo, and Polkit
+if command -v pam-auth-update >/dev/null 2>&1; then
+    pam-auth-update --enable fprintd --force || true
+fi
+
+# Build dracut initramfs for the installed Piano kernel
+KVER="$(ls -1 /lib/modules | grep -E 'piano' | sort -V | tail -n 1 || true)"
+if [[ -z "$KVER" ]]; then
+    KVER="$(ls -1 /lib/modules | sort -V | tail -n 1 || true)"
+fi
+if [[ -n "$KVER" ]]; then
+    depmod -a "$KVER"
+    dracut --force --no-hostonly --kver "$KVER" "/boot/initrd.img-$KVER"
+    echo "[40-finalize] Built initramfs /boot/initrd.img-$KVER"
+fi
+
+# Clean package caches, SSH host keys (regenerated on first boot), and machine-id
+apt-get clean
+rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+rm -f /etc/ssh/ssh_host_*
+: > /etc/machine-id
+rm -f /var/lib/dbus/machine-id
+ln -sf /etc/machine-id /var/lib/dbus/machine-id
+CHROOT_EOF
+
+echo "[40-finalize] Rootfs finalization complete."

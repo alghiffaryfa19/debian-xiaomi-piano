@@ -1,0 +1,37 @@
+# Per-unit private directory & credentials (NEVER commit)
+/private/
+build/private/
+.env
+*.env
+!config/defaults.env
+!private.example/*.example
+*.pem
+*.key
+thp-calibration.json
+bluetooth-address
+wlan-address
+sensor-registry.tar
+boot-profile.json
+boot-partitions.json
+boot-signing.pem
+gfpia.mdt
+gfpia.b0*
+gfpia.elf
+piano-goodix-*.bin
+request-*.bin
+payload-*.bin
+lun0-head.bin
+lun0-tail.bin
+
+# Build workspaces & output artifacts
+/build/
+/out/
+*.img
+*.img.zst
+*.img.zst.part*
+*.deb
+*.tar
+*.tar.zst
+*.zip
+__pycache__/
+*.pyc

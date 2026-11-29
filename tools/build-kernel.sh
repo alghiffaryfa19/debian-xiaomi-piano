@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Build the mainline Linux 7.4-rc2 Piano kernel + fingerprint DTS patch + xiaomi-fp-uio module
+# and package as linux-image-<release>_arm64.deb.
+set -euo pipefail
+
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+KSRC="${KERNEL_SOURCE:-$ROOT/build/sources/linux-sm8750}"
+FP_SRC="${FP_SOURCE:-$ROOT/build/sources/xiaomi-piano-libfprint-gfpia}"
+KOUT="${KERNEL_OUT:-$ROOT/build/kernel-out}"
+DEBS_OUT="${DEBS_OUT:-$ROOT/build/debs}"
+
+if [[ ! -d "$KSRC" || ! -d "$FP_SRC" ]]; then
+    python3 "$ROOT/tools/fetch-sources.py" --only kernel
+    python3 "$ROOT/tools/fetch-sources.py" --only fingerprint
+fi
+
+readarray -t KMETA < <(python3 - "$ROOT/config/sources.json" <<'PY'
+import json, sys
+k = json.load(open(sys.argv[1]))["kernel"]
+print(k["kernel_release"])
+print(k["dtb"])
+print(" ".join(k["release_config_fragments"]))
+print(" ".join(k["extra_config_fragments"]))
+print(" ".join(k["patches"]))
+PY
+)
+KRELEASE="${KMETA[0]}"
+KDTB="${KMETA[1]}"
+read -r -a REL_FRAGS <<< "${KMETA[2]}"
+read -r -a EXTRA_FRAGS <<< "${KMETA[3]}"
+read -r -a PATCHES <<< "${KMETA[4]}"
+
+# Apply patches idempotently
+for p in "${PATCHES[@]}"; do
+    PATCH_FILE="$ROOT/$p"
+    if git -C "$KSRC" apply --check "$PATCH_FILE" 2>/dev/null; then
+        echo "[kernel] Applying patch: $p"
+        git -C "$KSRC" apply "$PATCH_FILE"
+    else
+        echo "[kernel] Patch already applied or checked: $p"
+    fi
+done
+
+HOST_ARCH="$(uname -m)"
+MAKE_ARGS=( -C "$KSRC" O="$KOUT" ARCH=arm64 LOCALVERSION= )
+if [[ "$HOST_ARCH" != "aarch64" && "$HOST_ARCH" != "arm64" ]]; then
+    MAKE_ARGS+=( CROSS_COMPILE="${CROSS_COMPILE:-aarch64-linux-gnu-}" )
+fi
+
+mkdir -p "$KOUT" "$DEBS_OUT"
+make "${MAKE_ARGS[@]}" defconfig
+
+FRAG_PATHS=()
+for f in "${REL_FRAGS[@]}"; do FRAG_PATHS+=( "$KSRC/$f" ); done
+for f in "${EXTRA_FRAGS[@]}"; do FRAG_PATHS+=( "$ROOT/$f" ); done
+
+"$KSRC/scripts/kconfig/merge_config.sh" -m -O "$KOUT" "$KOUT/.config" "${FRAG_PATHS[@]}"
+LOCAL_SUFFIX="-${KRELEASE#*-}"
+"$KSRC/scripts/config" --file "$KOUT/.config" \
+    --set-str LOCALVERSION "$LOCAL_SUFFIX" \
+    --disable LOCALVERSION_AUTO \
+    --disable MODVERSIONS
+
+make "${MAKE_ARGS[@]}" olddefconfig
+REAL_REL="$(make -s "${MAKE_ARGS[@]}" kernelrelease)"
+echo "[kernel] Building Linux kernel release: $REAL_REL"
+
+make "${MAKE_ARGS[@]}" -j"$(nproc)" Image dtbs modules
+
+# Build out-of-tree BigfootACA xiaomi-fp-uio.ko against the exact kernel build directory
+echo "[kernel] Building out-of-tree module: xiaomi-fp-uio.ko"
+FP_MOD_BUILD="$ROOT/build/xiaomi-fp-uio"
+rm -rf "$FP_MOD_BUILD"
+mkdir -p "$FP_MOD_BUILD"
+cp -a "$FP_SRC/xiaomi-fp-uio-dkms/." "$FP_MOD_BUILD/"
+if [[ "$HOST_ARCH" != "aarch64" && "$HOST_ARCH" != "arm64" ]]; then
+    make -C "$KOUT" M="$FP_MOD_BUILD" ARCH=arm64 CROSS_COMPILE="${CROSS_COMPILE:-aarch64-linux-gnu-}" modules
+else
+    make -C "$KOUT" M="$FP_MOD_BUILD" ARCH=arm64 modules
+fi
+
+# Stage Debian package
+PKG_NAME="linux-image-$REAL_REL"
+PKG_VER="${REAL_REL//-/.}"
+STAGE="$ROOT/build/pkg-$PKG_NAME"
+rm -rf "$STAGE"
+mkdir -p "$STAGE/DEBIAN" "$STAGE/boot" "$STAGE/usr/lib/$PKG_NAME"
+
+make "${MAKE_ARGS[@]}" INSTALL_MOD_PATH="$STAGE/usr" INSTALL_MOD_STRIP=1 modules_install
+EXTRA_MOD_DIR="$STAGE/usr/lib/modules/$REAL_REL/extra"
+mkdir -p "$EXTRA_MOD_DIR"
+cp "$FP_MOD_BUILD/xiaomi-fp-uio.ko" "$EXTRA_MOD_DIR/"
+rm -f "$STAGE/usr/lib/modules/$REAL_REL/build" "$STAGE/usr/lib/modules/$REAL_REL/source"
+depmod -b "$STAGE/usr" "$REAL_REL"
+
+cp "$KOUT/arch/arm64/boot/Image" "$STAGE/boot/vmlinuz-$REAL_REL"
+cp "$KOUT/System.map" "$STAGE/boot/System.map-$REAL_REL"
+cp "$KOUT/.config" "$STAGE/boot/config-$REAL_REL"
+cp "$KOUT/$KDTB" "$STAGE/usr/lib/$PKG_NAME/piano.dtb"
+cp "$KOUT/$KDTB" "$STAGE/boot/dtb-$REAL_REL"
+
+cat > "$STAGE/DEBIAN/control" <<EOF
+Package: $PKG_NAME
+Version: $PKG_VER-1
+Architecture: arm64
+Maintainer: debian-xiaomi-piano <builder@localhost>
+Section: kernel
+Priority: optional
+Provides: linux-image
+Depends: kmod, dracut
+Description: Mainline Linux kernel $REAL_REL for Xiaomi Pad 8 Pro (piano)
+ Built from yzddmr6/linux-sm8750 with Project-SunUEFI EFI stub configuration
+ and BigfootACA Goodix fingerprint UIO driver (xiaomi-fp-uio).
+EOF
+
+cat > "$STAGE/DEBIAN/postinst" <<EOF
+#!/bin/sh
+set -eu
+depmod -a "$REAL_REL" || true
+if [ -d /etc/kernel/postinst.d ] && [ "\${SUNUEFI_OFFLINE_ROOTFS:-0}" != "1" ]; then
+    run-parts --arg="$REAL_REL" --arg="/boot/vmlinuz-$REAL_REL" /etc/kernel/postinst.d || true
+fi
+EOF
+chmod 755 "$STAGE/DEBIAN/postinst"
+
+DEB_PATH="$DEBS_OUT/${PKG_NAME}_${PKG_VER}-1_arm64.deb"
+dpkg-deb --root-owner-group --build "$STAGE" "$DEB_PATH"
+echo "[kernel] Built package: $DEB_PATH"

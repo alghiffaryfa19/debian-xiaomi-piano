@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+set -eu
+
+STAMP="/var/lib/piano/rootfs-expanded"
+[ -f "$STAMP" ] && exit 0
+
+ROOT_DEV="$(findmnt -n -o SOURCE / || true)"
+if [ -z "$ROOT_DEV" ] || [ ! -b "$ROOT_DEV" ]; then
+    ROOT_DEV="$(blkid -L PIANOROOT || true)"
+fi
+
+if [ -n "$ROOT_DEV" ] && [ -b "$ROOT_DEV" ]; then
+    echo "piano-grow-root: expanding ext4 filesystem on $ROOT_DEV..."
+    resize2fs "$ROOT_DEV" || true
+    mkdir -p /var/lib/piano
+    date -u +"%Y-%m-%dT%H:%M:%SZ" > "$STAMP"
+    sync
+fi

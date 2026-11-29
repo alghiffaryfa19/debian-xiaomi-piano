@@ -1,0 +1,142 @@
+name: Build Debian 14 (Forky) Plasma Mobile Images
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_mode:
+        description: "Build mode: 'auto' (uses private repo secrets if configured, else generic), 'private', or 'generic'"
+        required: true
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - private
+          - generic
+      autologin:
+        description: "Enable SDDM auto-login into Plasma Mobile"
+        required: true
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
+      publish_release:
+        description: "Publish generic images to GitHub Releases (blocked automatically for private builds)"
+        required: true
+        default: "false"
+        type: boolean
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    name: Native ARM64 Build (Kernel + Packages + Rootfs + SunUEFI ESP)
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ca-certificates ccache cpio curl \
+            debootstrap device-tree-compiler dosfstools dpkg-dev e2fsprogs \
+            fdisk flex gdisk git img2simg kmod libdw-dev libelf-dev \
+            libglib2.0-dev libglib2.0-dev-bin libgudev-1.0-dev libgusb-dev \
+            libnss3-dev libpixman-1-dev libssl-dev meson mmdebstrap mtools \
+            ninja-build openssl parted pkg-config python3 python3-setuptools \
+            rsync systemd-ukify udev uuid-runtime xz-utils zstd
+
+      - name: Run pre-build sanity & leak checks
+        run: ./build.sh check
+
+      - name: Resolve build mode & private overlay
+        id: mode
+        env:
+          INPUT_MODE: ${{ github.event.inputs.build_mode || 'auto' }}
+          HAS_PRIVATE_REPO: ${{ secrets.PIANO_PRIVATE_REPO != '' && secrets.PIANO_PRIVATE_TOKEN != '' }}
+        run: |
+          if [[ "$INPUT_MODE" == "generic" ]]; then
+            echo "effective_mode=generic" >> "$GITHUB_OUTPUT"
+          elif [[ "$INPUT_MODE" == "private" ]]; then
+            if [[ "$HAS_PRIVATE_REPO" != "true" ]]; then
+              echo "ERROR: 'private' mode requested, but PIANO_PRIVATE_REPO / PIANO_PRIVATE_TOKEN secrets are not configured." >&2
+              exit 1
+            fi
+            echo "effective_mode=private" >> "$GITHUB_OUTPUT"
+          else
+            if [[ "$HAS_PRIVATE_REPO" == "true" ]]; then
+              echo "effective_mode=private" >> "$GITHUB_OUTPUT"
+            else
+              echo "effective_mode=generic" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Fetch pinned upstream sources & Project-SunUEFI release
+        run: |
+          ./build.sh sources
+          ./build.sh sunuefi
+
+      - name: Build Linux 7.4-rc2 kernel & xiaomi-fp-uio module
+        run: ./build.sh kernel
+
+      - name: Build Debian 14 (Forky) hardware & fingerprint packages
+        run: ./build.sh debs
+
+      - name: Build Rootfs, SunUEFI ESP, and Android sparse images
+        env:
+          PIANO_PRIVATE_REPO: ${{ secrets.PIANO_PRIVATE_REPO }}
+          PIANO_PRIVATE_TOKEN: ${{ secrets.PIANO_PRIVATE_TOKEN }}
+          PIANO_USER: ${{ secrets.PIANO_USER }}
+          PIANO_PASSWORD: ${{ secrets.PIANO_PASSWORD }}
+          PIANO_PASSWORD_HASH: ${{ secrets.PIANO_PASSWORD_HASH }}
+          PIANO_SSH_AUTHORIZED_KEYS: ${{ secrets.PIANO_SSH_AUTHORIZED_KEYS }}
+          PIANO_AUTOLOGIN: ${{ github.event.inputs.autologin || 'true' }}
+          PIANO_GENERIC_MODE: ${{ steps.mode.outputs.effective_mode == 'generic' && 'true' || 'false' }}
+        run: |
+          sudo -E ./build.sh rootfs
+          ./build.sh esp
+          ./build.sh image
+
+      - name: Compress artifacts for upload
+        run: |
+          cd out
+          zstd -T0 -12 --rm root-debian-plasma-mobile.sparse.img -o root-debian-plasma-mobile.sparse.img.zst
+          zstd -T0 -12 --rm esp.sparse.img -o esp.sparse.img.zst
+          sha256sum SunUEFI-Module.zip esp.sparse.img.zst root-debian-plasma-mobile.sparse.img.zst > SHA256SUMS.zst
+          ls -lh
+
+      - name: Upload workflow build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: debian-forky-plasma-mobile-piano-${{ steps.mode.outputs.effective_mode }}
+          path: |
+            out/SunUEFI-Module.zip
+            out/esp.sparse.img.zst
+            out/root-debian-plasma-mobile.sparse.img.zst
+            out/SHA256SUMS
+            out/SHA256SUMS.zst
+          retention-days: 14
+
+      - name: Publish public GitHub Release (generic mode only)
+        if: >-
+          steps.mode.outputs.effective_mode == 'generic' &&
+          (startsWith(github.ref, 'refs/tags/v') || github.event.inputs.publish_release == 'true')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('build-{0}', github.run_number) }}
+          files: |
+            out/SunUEFI-Module.zip
+            out/esp.sparse.img.zst
+            out/root-debian-plasma-mobile.sparse.img.zst
+            out/SHA256SUMS
+            out/SHA256SUMS.zst

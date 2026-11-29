@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+# Allow SunUEFI ESP (SUNUEFI_ESP) and Linux root/data partitions while hiding
+# internal UFS Android, modem, persist, and firmware partitions from udisks
+# (Dolphin / Plasma Mobile file managers).
+ACTION=="remove", GOTO="piano_internal_storage_end"
+SUBSYSTEM!="block", GOTO="piano_internal_storage_end"
+KERNEL!="sd*", GOTO="piano_internal_storage_end"
+ENV{DEVTYPE}!="partition", GOTO="piano_internal_storage_end"
+ENV{ID_FS_LABEL}=="SUNUEFI_ESP", ENV{ID_PART_ENTRY_NAME}=="sunuefi_esp", ENV{ID_FS_TYPE}=="vfat", GOTO="piano_internal_storage_end"
+ENV{ID_FS_LABEL}=="PIANOROOT", ENV{ID_PART_ENTRY_NAME}=="sunuefi_root", GOTO="piano_internal_storage_end"
+ENV{ID_PART_ENTRY_TYPE}=="0fc63daf-8483-4772-8e79-3d69d8477de4", GOTO="piano_internal_storage_end"
+SUBSYSTEMS=="platform", DRIVERS=="ufshcd-qcom", ENV{UDISKS_IGNORE}="1"
+LABEL="piano_internal_storage_end"

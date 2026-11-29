@@ -1,0 +1,5 @@
+{
+  "_comment": "Replace with real output of: python3 extract-thp-calibration.py --input thp.ini --output thp-calibration.json",
+  "panel": "csot",
+  "calibration": "REPLACE_WITH_UNIT_THP_CALIBRATION"
+}
