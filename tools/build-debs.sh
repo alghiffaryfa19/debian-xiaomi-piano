@@ -222,7 +222,7 @@ Architecture: arm64
 Maintainer: debian-xiaomi-piano <builder@localhost>
 Section: libs
 Priority: optional
-Depends: libc6, libglib2.0-0t64, libgudev-1.0-0, libgusb2, libpixman-1-0
+Depends: libc6, libglib2.0-0t64, libgudev-1.0-0, libgusb2a | libgusb2, libpixman-1-0
 Provides: libfprint-xiaomi-piano
 Description: async fingerprint library of fprint project (with Xiaomi Pad 8 Pro Goodix gfpia driver)
 EOF

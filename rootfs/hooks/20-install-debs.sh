@@ -19,10 +19,12 @@ cp -f "${DEBS[@]}" "$ROOTFS/tmp/piano-debs/"
 chroot "$ROOTFS" /bin/bash -e <<'CHROOT_EOF'
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
+# Replace stock iio-sensor-proxy with piano-iio-sensor-proxy (which Provides: iio-sensor-proxy)
+# and install all locally built Piano packages.
 apt-get install -y --no-install-recommends --allow-downgrades \
     -o Dpkg::Options::="--force-confdef" \
     -o Dpkg::Options::="--force-confold" \
-    /tmp/piano-debs/*.deb
+    /tmp/piano-debs/*.deb iio-sensor-proxy-
 rm -rf /tmp/piano-debs
 CHROOT_EOF
 

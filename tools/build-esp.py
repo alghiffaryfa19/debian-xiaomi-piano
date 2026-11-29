@@ -111,8 +111,14 @@ def main():
         if not p.is_file():
             raise RuntimeError(f"Required boot input missing: {p}")
 
-    ukify_bin = shutil.which("ukify") or str(args.rootfs / "usr/bin/ukify")
-    if not Path(ukify_bin).is_file():
+    ukify_Candidates = [
+        shutil.which("ukify"),
+        "/usr/lib/systemd/ukify",
+        str(args.rootfs / "usr/bin/ukify"),
+        str(args.rootfs / "usr/lib/systemd/ukify"),
+    ]
+    ukify_bin = next((c for c in ukify_Candidates if c and Path(c).is_file()), None)
+    if not ukify_bin:
         raise RuntimeError("ukify is not installed on host or in rootfs")
 
     with tempfile.TemporaryDirectory(prefix="piano-esp-") as tmpdir:

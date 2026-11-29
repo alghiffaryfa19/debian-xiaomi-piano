@@ -34,6 +34,7 @@
     "network-manager",
     "openssh-server",
     "kmod",
+    "mawk",
     "udev",
     "util-linux",
     "e2fsprogs",
