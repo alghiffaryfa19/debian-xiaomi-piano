@@ -56,6 +56,9 @@ jobs:
             libssl-dev meson mmdebstrap mtools ninja-build openssl parted \
             pkg-config python3 python3-pefile python3-setuptools rsync \
             systemd-ukify udev uuid-runtime xz-utils zstd
+          curl -sSL https://deb.debian.org/debian/pool/main/d/debian-archive-keyring/debian-archive-keyring_2025.1_all.deb -o /tmp/debian-archive-keyring.deb
+          sudo dpkg -i /tmp/debian-archive-keyring.deb
+          rm -f /tmp/debian-archive-keyring.deb
 
       - name: Run pre-build sanity & leak checks
         run: ./build.sh check

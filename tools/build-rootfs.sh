@@ -47,21 +47,32 @@ rm -rf "$ROOTFS_DIR"
 mkdir -p "$ROOTFS_DIR"
 
 echo "[rootfs] Bootstrapping Debian 14 ($SUITE) [$ARCH] + Plasma Mobile..."
+KEYRING="/usr/share/keyrings/debian-archive-keyring.gpg"
+if [[ ! -f "$KEYRING" ]] || ! gpg --list-keys --keyring "$KEYRING" 78DBA3BC47EF2265 >/dev/null 2>&1; then
+    echo "[rootfs] Installing latest debian-archive-keyring (2025.1) for Debian 14 Forky..."
+    curl -sSL https://deb.debian.org/debian/pool/main/d/debian-archive-keyring/debian-archive-keyring_2025.1_all.deb -o /tmp/debian-archive-keyring.deb
+    dpkg -i /tmp/debian-archive-keyring.deb
+    rm -f /tmp/debian-archive-keyring.deb
+fi
+
 if command -v mmdebstrap >/dev/null 2>&1; then
     mmdebstrap \
         --architectures="$ARCH" \
         --components="$COMPONENTS" \
+        --keyring="$KEYRING" \
         --include="$PACKAGES" \
         "$SUITE" "$ROOTFS_DIR" "$MIRROR"
 else
     debootstrap \
         --arch="$ARCH" \
         --components="$COMPONENTS" \
+        --keyring="$KEYRING" \
         --include="$PACKAGES" \
         "$SUITE" "$ROOTFS_DIR" "$MIRROR"
 fi
 
 echo "[rootfs] Applying static rootfs overlay..."
+rm -f "$ROOTFS_DIR/etc/apt/sources.list"
 cp -a "$ROOT/rootfs/overlay/." "$ROOTFS_DIR/"
 mkdir -p "$ROOTFS_DIR/boot/efi"
 

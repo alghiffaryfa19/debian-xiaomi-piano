@@ -131,8 +131,10 @@ for deb in "$APT_CACHE"/*.deb; do
               "$DS_STAGE/usr/lib/systemd/system/piano-slot-success.service" \
               "$DS_STAGE/usr/lib/systemd/system/piano-emergency-android.service" \
               "$DS_STAGE/usr/share/applications/piano-switch-to-android.desktop"
-        # Overlay our SunUEFI-compatible udev rule, dracut config, and piano-grow-root service
+        # Overlay our SunUEFI-compatible udev rule, dracut config, layout.json, and piano-grow-root service
         cp -a "$ROOT/packages/piano-device-support/." "$DS_STAGE/"
+        mkdir -p "$DS_STAGE/etc/piano"
+        cp -f "$ROOT/rootfs/overlay/etc/piano/layout.json" "$DS_STAGE/etc/piano/layout.json"
         chmod 755 "$DS_STAGE/usr/libexec/piano/piano-grow-root"
         dpkg-deb --root-owner-group --build "$DS_STAGE" "$DEBS_OUT/$base"
     else
