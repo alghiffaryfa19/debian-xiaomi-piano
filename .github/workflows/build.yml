@@ -48,13 +48,14 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            bc bison build-essential ca-certificates ccache cpio curl \
-            debootstrap device-tree-compiler dosfstools dpkg-dev e2fsprogs \
-            fdisk flex gdisk git img2simg kmod libdw-dev libelf-dev \
-            libglib2.0-dev libglib2.0-dev-bin libgudev-1.0-dev libgusb-dev \
-            libnss3-dev libpixman-1-dev libssl-dev meson mmdebstrap mtools \
-            ninja-build openssl parted pkg-config python3 python3-setuptools \
-            rsync systemd-ukify udev uuid-runtime xz-utils zstd
+            android-sdk-libsparse-utils bc bison build-essential \
+            ca-certificates ccache cpio curl debootstrap device-tree-compiler \
+            dosfstools dpkg-dev e2fsprogs fdisk flex gdisk git kmod \
+            libdw-dev libelf-dev libglib2.0-dev libglib2.0-dev-bin \
+            libgudev-1.0-dev libgusb-dev libnss3-dev libpixman-1-dev \
+            libssl-dev meson mmdebstrap mtools ninja-build openssl parted \
+            pkg-config python3 python3-pefile python3-setuptools rsync \
+            systemd-ukify udev uuid-runtime xz-utils zstd
 
       - name: Run pre-build sanity & leak checks
         run: ./build.sh check
@@ -104,8 +105,9 @@ jobs:
           PIANO_GENERIC_MODE: ${{ steps.mode.outputs.effective_mode == 'generic' && 'true' || 'false' }}
         run: |
           sudo -E ./build.sh rootfs
-          ./build.sh esp
-          ./build.sh image
+          sudo -E ./build.sh esp
+          sudo -E ./build.sh image
+          sudo chown -R "$(id -u):$(id -g)" out
 
       - name: Compress artifacts for upload
         run: |

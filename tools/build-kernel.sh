@@ -62,6 +62,13 @@ LOCAL_SUFFIX="-${KRELEASE#*-}"
     --disable LOCALVERSION_AUTO \
     --disable MODVERSIONS
 
+if ! make "${MAKE_ARGS[@]}" rustavailable >/dev/null 2>&1; then
+    echo "[kernel] Kernel Rust toolchain not installed on runner; disabling CONFIG_RUST for GCC build"
+    "$KSRC/scripts/config" --file "$KOUT/.config" \
+        --disable RUST \
+        --disable ANDROID_BINDER_IPC_RUST
+fi
+
 make "${MAKE_ARGS[@]}" olddefconfig
 REAL_REL="$(make -s "${MAKE_ARGS[@]}" kernelrelease)"
 echo "[kernel] Building Linux kernel release: $REAL_REL"

@@ -43,11 +43,19 @@ if [[ "$DEV" != "piano" ]]; then
     echo "ERROR: Expected device 'piano', got '$DEV'" >&2
     exit 1
 fi
-"${ADB[@]}" shell su -c id | grep -q "uid=0" || { echo "ERROR: Root (su) required in Android" >&2; exit 1; }
+if ! "${ADB[@]}" shell su -c id 2>/dev/null | grep -q "uid=0"; then
+    echo "ERROR: Root (su) is not accessible from ADB shell (uid 2000)." >&2
+    echo "If you use KernelSU / SukiSU / APatch:" >&2
+    echo "  1. Open the KernelSU app on your tablet" >&2
+    echo "  2. Go to the 'Superuser' tab" >&2
+    echo "  3. Find 'Shell' (com.android.shell) and enable Superuser access" >&2
+    echo "  4. Re-run this script" >&2
+    exit 1
+fi
 
 mkdir -p "$OUT_DIR/device" "$OUT_DIR/fingerprint/piano-fp" "$OUT_DIR/partitions"
 WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"' EXIT
+trap 'chmod -R u+w "$WORK" 2>/dev/null || true; rm -rf "$WORK"' EXIT
 
 echo "[1/5] Extracting touch calibration (thp-calibration.json)..."
 INI_NAME="$("${ADB[@]}" shell su -c 'dmesg | grep -oE "piano_nova_(csot|boe)_thp_config\.ini" | head -n 1' | tr -d '\r')"
