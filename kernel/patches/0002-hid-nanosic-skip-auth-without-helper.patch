@@ -1,0 +1,38 @@
+From: debian-xiaomi-piano <noreply@localhost>
+Subject: [PATCH] HID: nanosic: skip cover authentication without a helper
+
+The 0x31/0x32 authentication exchange waits up to 5 s inside the
+threaded IRQ handler for a token from /dev/nanosic_auth. With no helper
+holding the device, every exchange freezes keyboard and touchpad input
+and logs "timeout waiting for keyboard auth token". Gate both steps on
+auth_open, as the 0x24 request already is.
+
+---
+diff --git a/drivers/hid/hid-nanosic-wn8030.c b/drivers/hid/hid-nanosic-wn8030.c
+index d5db2a660a7a..fe51aba2f4c7 100644
+--- a/drivers/hid/hid-nanosic-wn8030.c
++++ b/drivers/hid/hid-nanosic-wn8030.c
+@@ -1046,8 +1046,12 @@ static void nanosic_wn8030_handle_vendor(struct nanosic_wn8030 *nanosic,
+ 		if (nanosic->auth_open)
+ 			nanosic_wn8030_xm_auth_init(nanosic);
+ 	}
+-	/* WN8012(KB) -> HOST, kb auth init */
+-	else if (p[4] == 0x31 && len >= 24) {
++	/*
++	 * WN8012(KB) -> HOST, kb auth init. Only answer when a userspace
++	 * helper holds /dev/nanosic_auth: otherwise the 0x32 reply below
++	 * blocks this threaded IRQ for 5 s and freezes keyboard input.
++	 */
++	else if (p[4] == 0x31 && len >= 24 && READ_ONCE(nanosic->auth_open)) {
+ 		/* Use offline auth */
+ 		u8 key_meta[4] = { 0x00, 0x00, 0x00, 0x02 };
+ 		u8 challenge[16] = { 0x80, 0x3d, 0x84, 0x36,
+@@ -1061,7 +1065,7 @@ static void nanosic_wn8030_handle_vendor(struct nanosic_wn8030 *nanosic,
+ 		nanosic_wn8030_xm_auth_s3t1(nanosic, key_meta, challenge);
+ 	}
+ 	/* WN8012(KB) -> HOST, kb auth s3t1 */
+-	else if (p[4] == 0x32 && len >= 38) {
++	else if (p[4] == 0x32 && len >= 38 && READ_ONCE(nanosic->auth_open)) {
+ 		memcpy(nanosic->auth_challenge, &p[22], 16);
+ 		nanosic->auth_request_pending = true;
+ 		wake_up_interruptible(&nanosic->auth_read_wq);

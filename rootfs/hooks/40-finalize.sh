@@ -19,7 +19,7 @@ UNITS=(
     piano-charging.service
     piano-pen-radio.service
     piano-hexagonrpcd-sns.service
-    piano-iio-sensor-proxy.service
+    iio-sensor-proxy.service
     piano-camerad.service
     systemd-timesyncd.service
 )

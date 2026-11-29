@@ -24,7 +24,8 @@
       "kernel/configs/piano-debian-sunuefi.config"
     ],
     "patches": [
-      "kernel/patches/0001-arm64-dts-qcom-piano-add-fingerprint.patch"
+      "kernel/patches/0001-arm64-dts-qcom-piano-add-fingerprint.patch",
+      "kernel/patches/0002-hid-nanosic-skip-auth-without-helper.patch"
     ]
   },
   "mainline_ref": {

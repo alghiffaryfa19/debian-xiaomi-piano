@@ -19,7 +19,7 @@ This creates the `private/` directory with all required files:
 | Path in `private/` | Installed Location in Rootfs / ESP | Purpose |
 |---|---|---|
 | `build.env` | Build-time user setup | Sets `PIANO_USER`, `PIANO_PASSWORD_HASH`, `PIANO_HOSTNAME`, `PIANO_TIMEZONE`, `PIANO_AUTOLOGIN` |
-| `device/thp-calibration.json` | `/etc/piano/thp-calibration.json` (`0600`) | Touchscreen calibration (required for touch input) |
+| `device/thp-calibration.json` | `/etc/piano/thp-calibration.json` (`0600`) | Touchscreen calibration (supports optional top-level `"invert_y": true` or `false` to flip vertical touch axis) |
 | `device/bluetooth-address` | `/etc/piano/bluetooth-address` + DTB `local-bd-address` | Factory Bluetooth MAC address |
 | `device/wlan-address` | `/etc/piano/wlan-address` + DTB `local-mac-address` | Factory Wi-Fi MAC address |
 | `device/sensor-registry.tar` | `/usr/share/piano/sensors/registry-private/` | Factory sensor & ADSP calibration |

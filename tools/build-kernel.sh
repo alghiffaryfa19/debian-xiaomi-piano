@@ -7,6 +7,7 @@ set -euo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 KSRC="${KERNEL_SOURCE:-$ROOT/build/sources/linux-sm8750}"
 FP_SRC="${FP_SOURCE:-$ROOT/build/sources/xiaomi-piano-libfprint-gfpia}"
+MAINLINE_SRC="${MAINLINE_SOURCE:-$ROOT/build/sources/xiaomipad-8pro-mainline}"
 KOUT="${KERNEL_OUT:-$ROOT/build/kernel-out}"
 DEBS_OUT="${DEBS_OUT:-$ROOT/build/debs}"
 
@@ -39,6 +40,9 @@ rm -f "$DEBS_OUT"/linux-image-*_arm64.deb
 if [[ ! -d "$KSRC" || ! -d "$FP_SRC" ]]; then
     python3 "$ROOT/tools/fetch-sources.py" --only kernel
     python3 "$ROOT/tools/fetch-sources.py" --only fingerprint
+fi
+if [[ ! -d "$MAINLINE_SRC/third_party/v4l2loopback" ]]; then
+    python3 "$ROOT/tools/fetch-sources.py" --only mainline_ref
 fi
 
 # Apply patches idempotently
@@ -107,6 +111,26 @@ else
     make -C "$KOUT" M="$FP_MOD_BUILD" ARCH=arm64 modules
 fi
 
+# Build v4l2loopback (pinned and vendored by yzddmr6) against this kernel: piano-camerad
+# feeds the ISP output into /dev/video40-41, and the upstream prebuilt module only matches
+# the upstream kernel ABI.
+echo "[kernel] Building out-of-tree module: v4l2loopback.ko"
+V4L2LB_PIN="$MAINLINE_SRC/third_party/v4l2loopback"
+V4L2LB_BUILD="$ROOT/build/v4l2loopback"
+V4L2LB_SHA="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["sha256"])' "$V4L2LB_PIN/source.json")"
+echo "$V4L2LB_SHA  $V4L2LB_PIN/source.tar" | sha256sum -c --quiet
+rm -rf "$V4L2LB_BUILD"
+mkdir -p "$V4L2LB_BUILD"
+tar -xf "$V4L2LB_PIN/source.tar" -C "$V4L2LB_BUILD"
+if [[ ! -f "$V4L2LB_BUILD/v4l2loopback.c" ]]; then
+    V4L2LB_BUILD="$(dirname "$(find "$V4L2LB_BUILD" -name v4l2loopback.c -print -quit)")"
+fi
+if [[ "$HOST_ARCH" != "aarch64" && "$HOST_ARCH" != "arm64" ]]; then
+    make -C "$KOUT" M="$V4L2LB_BUILD" ARCH=arm64 CROSS_COMPILE="${CROSS_COMPILE:-aarch64-linux-gnu-}" modules
+else
+    make -C "$KOUT" M="$V4L2LB_BUILD" ARCH=arm64 modules
+fi
+
 # Stage Debian package
 PKG_NAME="linux-image-$REAL_REL"
 PKG_VER="${REAL_REL//-/.}"
@@ -118,6 +142,7 @@ make "${MAKE_ARGS[@]}" INSTALL_MOD_PATH="$STAGE/usr" INSTALL_MOD_STRIP=1 modules
 EXTRA_MOD_DIR="$STAGE/usr/lib/modules/$REAL_REL/extra"
 mkdir -p "$EXTRA_MOD_DIR"
 cp "$FP_MOD_BUILD/xiaomi-fp-uio.ko" "$EXTRA_MOD_DIR/"
+install -m 0644 "$V4L2LB_BUILD/v4l2loopback.ko" "$EXTRA_MOD_DIR/"
 rm -f "$STAGE/usr/lib/modules/$REAL_REL/build" "$STAGE/usr/lib/modules/$REAL_REL/source"
 depmod -b "$STAGE/usr" "$REAL_REL"
 
@@ -138,7 +163,7 @@ Provides: linux-image
 Depends: kmod, dracut
 Description: Mainline Linux kernel $REAL_REL for Xiaomi Pad 8 Pro (piano)
  Built from yzddmr6/linux-sm8750 with Project-SunUEFI EFI stub configuration
- and BigfootACA Goodix fingerprint UIO driver (xiaomi-fp-uio).
+ BigfootACA Goodix fingerprint UIO driver (xiaomi-fp-uio) and v4l2loopback.
 EOF
 
 cat > "$STAGE/DEBIAN/postinst" <<EOF
