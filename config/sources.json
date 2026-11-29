@@ -3,7 +3,7 @@
   "kernel": {
     "name": "linux-sm8750",
     "url": "https://github.com/yzddmr6/linux-sm8750.git",
-    "commit": "51d28211803b96101b444a762da201166cac8187",
+    "commit": "d9d5ae101a165f681bc870ee54938ac351a16634",
     "branch": "main",
     "upstream_tag": "v7.4-rc2",
     "kernel_release": "7.4.0-rc2-piano110",
