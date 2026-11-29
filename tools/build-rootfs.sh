@@ -29,10 +29,18 @@ source "$ROOT/config/defaults.env"
 PRIV_DIR="$("$ROOT/tools/sync-private.sh")"
 if [[ -n "$PRIV_DIR" && -f "$PRIV_DIR/build.env" ]]; then
     echo "[rootfs] Loading build configuration from $PRIV_DIR/build.env"
-    set -a
-    # shellcheck disable=SC1090
-    source "$PRIV_DIR/build.env"
-    set +a
+    while IFS='=' read -r raw_key raw_val || [[ -n "$raw_key" ]]; do
+        key="$(echo "$raw_key" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+        [[ -z "$key" || "$key" =~ ^# ]] && continue
+        val="$(echo "$raw_val" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+        if [[ "$val" =~ ^\"(.*)\"$ ]]; then
+            val="${BASH_REMATCH[1]}"
+        elif [[ "$val" =~ ^\'(.*)\'$ ]]; then
+            val="${BASH_REMATCH[1]}"
+        fi
+        printf -v "$key" '%s' "$val"
+        export "$key"
+    done < "$PRIV_DIR/build.env"
 fi
 
 # 3. Apply non-empty environment overrides (e.g. GitHub Actions Secrets / inputs)
