@@ -79,6 +79,14 @@ WANTED_PKGS=(
     piano-iio-sensor-proxy
     piano-camerad
     piano-iris-vaapi
+    piano-mesa
+    libgbm1
+    libegl-mesa0
+    libglx-mesa0
+    libgl1-mesa-dri
+    mesa-libgallium
+    mesa-vulkan-drivers
+    mesa-va-drivers
 )
 
 python3 - "$APT_CACHE/Packages" "$APT_BASE" "$APT_CACHE" "${WANTED_PKGS[@]}" <<'PY'

@@ -1,1 +1,1 @@
-root=LABEL=PIANOROOT rootfstype=ext4 rw rootwait msm.separate_gpu_kms=1 console=tty0 loglevel=4 pd_ignore_unused clk_ignore_unused panic=15
+root=LABEL=PIANOROOT rootfstype=ext4 rw rootwait msm.separate_gpu_kms=0 piano.boot=persistent systemd.gpt_auto=0 console=tty0 loglevel=4 pd_ignore_unused clk_ignore_unused panic=15

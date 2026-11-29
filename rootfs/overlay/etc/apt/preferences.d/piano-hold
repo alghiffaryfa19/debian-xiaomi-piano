@@ -4,6 +4,10 @@ Package: libfprint-2-2
 Pin: version 1:1.94.100+piano*
 Pin-Priority: 1001
 
+Package: libgbm1 libegl-mesa0 libglx-mesa0 libgl1-mesa-dri mesa-libgallium mesa-vulkan-drivers mesa-va-drivers
+Pin: version 26.2.6-0ubuntu0~sm8750*
+Pin-Priority: 1001
+
 Package: piano-*
 Pin: release o=xiaomipad-8pro-mainline
 Pin-Priority: 1001

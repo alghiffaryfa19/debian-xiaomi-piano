@@ -12,8 +12,20 @@ if [[ "$(id -u)" -ne 0 ]]; then
     exit 1
 fi
 
-# Load defaults, then private/build.env if available
+# Preserve any explicit CI / caller environment overrides before sourcing defaults.env
+ENV_PIANO_USER="${PIANO_USER:-}"
+ENV_PIANO_PASSWORD="${PIANO_PASSWORD:-}"
+ENV_PIANO_PASSWORD_HASH="${PIANO_PASSWORD_HASH:-}"
+ENV_PIANO_HOSTNAME="${PIANO_HOSTNAME:-}"
+ENV_PIANO_LOCALE="${PIANO_LOCALE:-}"
+ENV_PIANO_TIMEZONE="${PIANO_TIMEZONE:-}"
+ENV_PIANO_AUTOLOGIN="${PIANO_AUTOLOGIN:-}"
+ENV_PIANO_SSH_AUTHORIZED_KEYS="${PIANO_SSH_AUTHORIZED_KEYS:-}"
+
+# 1. Load defaults.env
 source "$ROOT/config/defaults.env"
+
+# 2. Load private/build.env if available (local private/ or cloned PIANO_PRIVATE_REPO)
 PRIV_DIR="$("$ROOT/tools/sync-private.sh")"
 if [[ -n "$PRIV_DIR" && -f "$PRIV_DIR/build.env" ]]; then
     echo "[rootfs] Loading build configuration from $PRIV_DIR/build.env"
@@ -22,6 +34,16 @@ if [[ -n "$PRIV_DIR" && -f "$PRIV_DIR/build.env" ]]; then
     source "$PRIV_DIR/build.env"
     set +a
 fi
+
+# 3. Apply non-empty environment overrides (e.g. GitHub Actions Secrets / inputs)
+[[ -n "$ENV_PIANO_USER" ]] && PIANO_USER="$ENV_PIANO_USER"
+[[ -n "$ENV_PIANO_PASSWORD" ]] && PIANO_PASSWORD="$ENV_PIANO_PASSWORD"
+[[ -n "$ENV_PIANO_PASSWORD_HASH" ]] && PIANO_PASSWORD_HASH="$ENV_PIANO_PASSWORD_HASH"
+[[ -n "$ENV_PIANO_HOSTNAME" ]] && PIANO_HOSTNAME="$ENV_PIANO_HOSTNAME"
+[[ -n "$ENV_PIANO_LOCALE" ]] && PIANO_LOCALE="$ENV_PIANO_LOCALE"
+[[ -n "$ENV_PIANO_TIMEZONE" ]] && PIANO_TIMEZONE="$ENV_PIANO_TIMEZONE"
+[[ -n "$ENV_PIANO_AUTOLOGIN" ]] && PIANO_AUTOLOGIN="$ENV_PIANO_AUTOLOGIN"
+[[ -n "$ENV_PIANO_SSH_AUTHORIZED_KEYS" ]] && PIANO_SSH_AUTHORIZED_KEYS="$ENV_PIANO_SSH_AUTHORIZED_KEYS"
 
 export PIANO_USER PIANO_PASSWORD PIANO_PASSWORD_HASH PIANO_HOSTNAME \
        PIANO_LOCALE PIANO_TIMEZONE PIANO_AUTOLOGIN PIANO_SSH_AUTHORIZED_KEYS \

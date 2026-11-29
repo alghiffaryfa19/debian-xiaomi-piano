@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Build Project-SunUEFI 512 MiB 4K-sector FAT32 ESP image (SUNUEFI_ESP) with systemd-boot + UKI."""
+"""Build Project-SunUEFI 512 MiB 4K-sector FAT32 ESP image (SUNUEFI_ESP) with systemd-boot + Type 1 BLS.
+
+Project-SunUEFI's EDK2 DXE_Heap (EfiConventionalMemory) is 422.81 MiB. Using Type 1 BLS
+(/loader/entries/*.conf with separate /linux/<release>/{linux,initrd,board.dtb}, matching
+SunUEFI-ESP.zip) avoids duplicating the entire kernel+initrd inside a UKI PE wrapper in
+DXE_Heap, preventing 'EFI stub: ERROR: Failed to relocate kernel: Out of resources'.
+"""
 import argparse
 import hashlib
 import json
@@ -11,6 +17,8 @@ import shutil
 import subprocess
 import tempfile
 import sys
+
+os.environ["PATH"] = os.environ.get("PATH", "") + ":/usr/sbin:/sbin"
 
 ROOT = Path(__file__).resolve().parents[1]
 MIB = 1024 * 1024
@@ -60,7 +68,6 @@ def inject_mac_into_dtb(dtb: Path, bt_file: Path | None, wlan_file: Path | None)
         mac = bt_file.read_text().strip()
         if not MAC_RE.match(mac):
             raise ValueError(f"Invalid Bluetooth MAC in {bt_file}")
-        # Bluetooth DT binding local-bd-address is LSB-first
         octets = [f"{int(x, 16):02x}" for x in reversed(mac.split(":"))]
         node = find_node_by_compatible(dtb, "qcom,wcn7860-bt")
         if node:
@@ -72,7 +79,7 @@ def inject_mac_into_dtb(dtb: Path, bt_file: Path | None, wlan_file: Path | None)
         if not MAC_RE.match(mac):
             raise ValueError(f"Invalid WLAN MAC in {wlan_file}")
         octets = [f"{int(x, 16):02x}" for x in mac.split(":")]
-        node = find_node_by_compatible(dtb, "pci17cb,1107")
+        node = find_node_by_compatible(dtb, "pci17cb,110e") or find_node_by_compatible(dtb, "pci17cb,1107")
         if node:
             run(["fdtput", "-t", "bx", str(dtb), node, "local-mac-address", *octets])
             print(f"[esp] Injected WLAN local-mac-address into DTB node {node}")
@@ -105,68 +112,42 @@ def main():
 
     efi_dir = args.rootfs / "usr/lib/systemd/boot/efi"
     systemd_boot_efi = efi_dir / "systemd-bootaa64.efi"
-    efi_stub = efi_dir / "linuxaa64.efi.stub"
 
-    for p in (kernel_path, initrd_path, dtb_path, systemd_boot_efi, efi_stub):
+    for p in (kernel_path, initrd_path, dtb_path, systemd_boot_efi):
         if not p.is_file():
             raise RuntimeError(f"Required boot input missing: {p}")
 
-    ukify_Candidates = [
-        shutil.which("ukify"),
-        "/usr/lib/systemd/ukify",
-        str(args.rootfs / "usr/bin/ukify"),
-        str(args.rootfs / "usr/lib/systemd/ukify"),
-    ]
-    ukify_bin = next((c for c in ukify_Candidates if c and Path(c).is_file()), None)
-    if not ukify_bin:
-        raise RuntimeError("ukify is not installed on host or in rootfs")
-
     with tempfile.TemporaryDirectory(prefix="piano-esp-") as tmpdir:
         work = Path(tmpdir)
-        work_dtb = work / "piano.dtb"
+        work_dtb = work / "board.dtb"
         shutil.copyfile(dtb_path, work_dtb)
 
         bt_file = args.rootfs / "etc/piano/bluetooth-address"
         wlan_file = args.rootfs / "etc/piano/wlan-address"
         inject_mac_into_dtb(work_dtb, bt_file, wlan_file)
 
-        uki_name = f"debian-piano-{krel}.efi"
-        uki_path = work / uki_name
-        os_release = args.rootfs / "etc/os-release"
-
-        run(
-            [
-                ukify_bin,
-                "build",
-                "--linux",
-                kernel_path,
-                "--initrd",
-                initrd_path,
-                "--devicetree",
-                work_dtb,
-                "--cmdline",
-                cmdline,
-                "--os-release",
-                f"@{os_release}",
-                "--uname",
-                krel,
-                "--stub",
-                efi_stub,
-                "--efi-arch",
-                "aa64",
-                "--output",
-                uki_path,
-            ]
-        )
-
         loader_conf = work / "loader.conf"
-        loader_conf.write_text("timeout 3\nconsole-mode keep\ndefault @saved\n")
+        loader_conf.write_text("timeout 3\nconsole-mode keep\n")
+
+        entry_name = f"linux-{krel}.conf"
+        entry_conf = work / entry_name
+        entry_conf.write_text(
+            f"title Debian GNU/Linux 14 (Forky) Plasma Mobile\n"
+            f"version {krel}\n"
+            f"linux /linux/{krel}/linux\n"
+            f"initrd /linux/{krel}/initrd\n"
+            f"devicetree /linux/{krel}/board.dtb\n"
+            f"options {cmdline}\n"
+        )
 
         esp_files = {
             "/EFI/BOOT/BOOTAA64.EFI": systemd_boot_efi,
             "/EFI/systemd/systemd-bootaa64.efi": systemd_boot_efi,
-            f"/EFI/Linux/{uki_name}": uki_path,
+            f"/linux/{krel}/linux": kernel_path,
+            f"/linux/{krel}/initrd": initrd_path,
+            f"/linux/{krel}/board.dtb": work_dtb,
             "/loader/loader.conf": loader_conf,
+            f"/loader/entries/{entry_name}": entry_conf,
         }
 
         esp_tree = work / "esp-tree"
@@ -204,7 +185,7 @@ def main():
             if sha256_file(readback) != sha256_file(src):
                 raise RuntimeError(f"ESP readback verification failed for {rel_dst}")
 
-    print(f"[esp] Built and verified 4K-sector FAT32 ESP image: {args.output}")
+    print(f"[esp] Built and verified 4K-sector FAT32 Type-1 BLS ESP image: {args.output}")
 
 
 if __name__ == "__main__":
