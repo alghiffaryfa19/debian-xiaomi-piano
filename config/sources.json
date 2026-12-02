@@ -3,10 +3,10 @@
   "kernel": {
     "name": "linux-sm8750",
     "url": "https://github.com/yzddmr6/linux-sm8750.git",
-    "commit": "d9d5ae101a165f681bc870ee54938ac351a16634",
+    "commit": "923afcd8b90b809a1a2925408b03434fe92df3ce",
     "branch": "main",
     "upstream_tag": "v7.4-rc2",
-    "kernel_release": "7.4.0-rc2-piano110",
+    "kernel_release": "7.4.0-rc2-piano112",
     "dtb": "arch/arm64/boot/dts/qcom/sm8750-xiaomi-piano-desktop.dtb",
     "release_config_fragments": [
       "arch/arm64/configs/sm8750-netfilter.config",
@@ -32,13 +32,13 @@
   "mainline_ref": {
     "name": "xiaomipad-8pro-mainline",
     "url": "https://github.com/yzddmr6/xiaomipad-8pro-mainline.git",
-    "commit": "9654edb8cb726eafec34afb77602b3e4bca56527",
+    "commit": "432319a0b76e62dcbf38c3d7d4a30f0748645979",
     "apt_release_url": "https://github.com/yzddmr6/xiaomipad-8pro-mainline/releases/download/apt"
   },
   "sunuefi": {
     "name": "Project-SunUEFI",
     "url": "https://github.com/slwyts/Project-SunUEFI.git",
-    "commit": "66d6f2a2bffa5e9f8d6aaf37a40ed16fa60af765",
+    "commit": "b9b408d2bf08df4f916661e5a7269decd1d1dea1",
     "release_version": "v1.0.0",
     "release_base_url": "https://sunuefi-repo.okassets.uk/releases/v1.0.0",
     "artifacts": {

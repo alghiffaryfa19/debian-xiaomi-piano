@@ -12,9 +12,9 @@ diff --git a/drivers/hid/hid-nanosic-wn8030.c b/drivers/hid/hid-nanosic-wn8030.c
 index d5db2a660a7a..fe51aba2f4c7 100644
 --- a/drivers/hid/hid-nanosic-wn8030.c
 +++ b/drivers/hid/hid-nanosic-wn8030.c
-@@ -1046,8 +1046,12 @@ static void nanosic_wn8030_handle_vendor(struct nanosic_wn8030 *nanosic,
- 		if (nanosic->auth_open)
- 			nanosic_wn8030_xm_auth_init(nanosic);
+@@ -1052,8 +1052,12 @@ static void nanosic_wn8030_handle_vendor(struct nanosic_wn8030 *nanosic,
+ 		else
+ 			WRITE_ONCE(nanosic->auth_request_missed, true);
  	}
 -	/* WN8012(KB) -> HOST, kb auth init */
 -	else if (p[4] == 0x31 && len >= 24) {
@@ -27,7 +27,7 @@ index d5db2a660a7a..fe51aba2f4c7 100644
  		/* Use offline auth */
  		u8 key_meta[4] = { 0x00, 0x00, 0x00, 0x02 };
  		u8 challenge[16] = { 0x80, 0x3d, 0x84, 0x36,
-@@ -1061,7 +1065,7 @@ static void nanosic_wn8030_handle_vendor(struct nanosic_wn8030 *nanosic,
+@@ -1067,7 +1071,7 @@ static void nanosic_wn8030_handle_vendor(struct nanosic_wn8030 *nanosic,
  		nanosic_wn8030_xm_auth_s3t1(nanosic, key_meta, challenge);
  	}
  	/* WN8012(KB) -> HOST, kb auth s3t1 */
