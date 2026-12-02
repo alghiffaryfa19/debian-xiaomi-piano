@@ -35,6 +35,11 @@ done
 # leaving /dev/nanosic_auth open and causing 5 s IRQ stalls in hid-nanosic-wn8030.
 systemctl disable piano-keyboard-auth.service 2>/dev/null || true
 
+# Compile system dconf database for GNOME Shell Mobile defaults
+if command -v dconf >/dev/null 2>&1; then
+    dconf update || true
+fi
+
 # Enable PAM fprintd authentication for lock screen, sudo, and Polkit
 if command -v pam-auth-update >/dev/null 2>&1; then
     pam-auth-update --enable fprintd --force || true

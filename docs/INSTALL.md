@@ -1,6 +1,6 @@
 # Installation Guide (Dual Boot & Single Boot)
 
-This guide covers installing Debian 14 (Forky) + Plasma Mobile on the Xiaomi Pad 8 Pro (`piano`) using [Project-SunUEFI](https://github.com/slwyts/Project-SunUEFI).
+This guide covers installing Debian 14 (Forky) + GNOME Shell Mobile on the Xiaomi Pad 8 Pro (`piano`) using [Project-SunUEFI](https://github.com/slwyts/Project-SunUEFI).
 
 ## Prerequisites
 
@@ -10,7 +10,7 @@ This guide covers installing Debian 14 (Forky) + Plasma Mobile on the Xiaomi Pad
 - Three files from your build output (`out/`):
   1. `SunUEFI-Module.zip`
   2. `esp.sparse.img`
-  3. `root-debian-plasma-mobile.sparse.img`
+  3. `root-debian-gnome-mobile.sparse.img`
 
 ---
 
@@ -27,15 +27,15 @@ Everything can be done directly on the tablet using the SunUEFI Android assistan
    - Go to **Storage (存储)** → tap **Create Independent Partitions (创建独立分区)** → choose the storage size for Linux → confirm and **Reboot**.
    - *(Skip this step if `sunuefi_esp` and `sunuefi_root` already exist.)*
 3. **Flash ESP & Rootfs Images**:
-   - Option 1 (On Tablet): Copy `esp.sparse.img` and `root-debian-plasma-mobile.sparse.img` to the tablet, open SunUEFI WebUI → **Storage** → select both images → tap **Install Selected Images (安装所选镜像)**.
+   - Option 1 (On Tablet): Copy `esp.sparse.img` and `root-debian-gnome-mobile.sparse.img` to the tablet, open SunUEFI WebUI → **Storage** → select both images → tap **Install Selected Images (安装所选镜像)**.
    - Option 2 (From Computer via Fastboot):
      ```bash
      adb reboot bootloader
      fastboot -s <SERIAL> -S 128M flash sunuefi_esp esp.sparse.img
-     fastboot -s <SERIAL> -S 128M flash sunuefi_root root-debian-plasma-mobile.sparse.img
+     fastboot -s <SERIAL> -S 128M flash sunuefi_root root-debian-gnome-mobile.sparse.img
      fastboot -s <SERIAL> reboot
      ```
-4. **Boot into Debian Plasma Mobile**:
+4. **Boot into Debian GNOME Shell Mobile**:
    - In SunUEFI WebUI → **Boot (启动)** → choose **UEFI** and **Linux** → tap **Save and Reboot (保存并重启)**.
 
 ---
@@ -60,7 +60,7 @@ Android's `userdata` partition cannot be deleted completely because Qualcomm ABL
      fastboot -s <SERIAL> erase userdata
      fastboot -s <SERIAL> erase metadata
      fastboot -s <SERIAL> -S 128M flash sunuefi_esp esp.sparse.img
-     fastboot -s <SERIAL> -S 128M flash sunuefi_root root-debian-plasma-mobile.sparse.img
+     fastboot -s <SERIAL> -S 128M flash sunuefi_root root-debian-gnome-mobile.sparse.img
      fastboot -s <SERIAL> reboot
      ```
 
@@ -68,13 +68,13 @@ Android's `userdata` partition cannot be deleted completely because Qualcomm ABL
 
 ## First Boot & Everyday Use
 
-- **Auto-Resize & Auto-Login**: On first boot, `piano-grow-root.service` automatically expands the root filesystem to fill `sunuefi_root`, and SDDM logs straight into your Plasma Mobile account.
+- **Auto-Resize & Auto-Login**: On first boot, `piano-grow-root.service` automatically expands the root filesystem to fill `sunuefi_root`, and GDM3 logs straight into your GNOME Shell Mobile account.
 - **Enroll Fingerprint**:
-  Open a terminal (Konsole / QMLKonsole) or System Settings → Users and run:
+  Open a terminal (Console) or Settings → System → Users and run:
   ```bash
   fprintd-enroll
   ```
-  Touch the side power/fingerprint sensor repeatedly until enrollment completes. Your fingerprint will now unlock the Plasma Mobile lock screen and authenticate `sudo`.
+  Touch the side power/fingerprint sensor repeatedly until enrollment completes. Your fingerprint will now unlock the GNOME Shell Mobile lock screen and authenticate `sudo`.
   *(If finger detection ever stops responding, delete `/var/lib/xiaomi-fingerprint/data/vendor_de/0/fpdata/gf_fdt_base.so` and retry.)*
 - **Switch to Android**:
   - From Debian: run `piano-next-boot android --reboot` (or tap **Return to Android** in the app drawer).

@@ -31,7 +31,7 @@ fi
 # 2. Build Root ext4 image (4096-byte block size, label PIANOROOT)
 USED_MIB="$(du -sm "$ROOTFS_DIR" | awk '{print $1}')"
 TOTAL_MIB=$(( ((USED_MIB + HEADROOM_MIB + 63) / 64) * 64 ))
-ROOT_RAW="$OUT_DIR/root-debian-plasma-mobile.ext4.img"
+ROOT_RAW="$OUT_DIR/root-debian-gnome-mobile.ext4.img"
 
 echo "[images] Packing rootfs (${USED_MIB} MiB used -> ${TOTAL_MIB} MiB ext4 image)..."
 rm -f "$ROOT_RAW"
@@ -41,7 +41,7 @@ mke2fs -t ext4 -b 4096 -L PIANOROOT -d "$ROOTFS_DIR" -F "$ROOT_RAW"
 # 3. Convert both to Android sparse images for SunUEFI WebUI & stock Fastboot
 echo "[images] Converting to Android sparse images..."
 img2simg -s "$ESP_RAW" "$OUT_DIR/esp.sparse.img"
-img2simg -s "$ROOT_RAW" "$OUT_DIR/root-debian-plasma-mobile.sparse.img"
+img2simg -s "$ROOT_RAW" "$OUT_DIR/root-debian-gnome-mobile.sparse.img"
 rm -f "$ESP_RAW" "$ROOT_RAW"
 
 # 4. Stage verified SunUEFI-Module.zip from Project-SunUEFI release
@@ -51,7 +51,7 @@ cp -f "$ROOT/build/sunuefi/SunUEFI-Module.zip" "$OUT_DIR/SunUEFI-Module.zip"
 # 5. Generate SHA256SUMS
 (
     cd "$OUT_DIR"
-    sha256sum SunUEFI-Module.zip esp.sparse.img root-debian-plasma-mobile.sparse.img > SHA256SUMS
+    sha256sum SunUEFI-Module.zip esp.sparse.img root-debian-gnome-mobile.sparse.img > SHA256SUMS
 )
 
 echo "[images] Release artifacts ready in $OUT_DIR:"

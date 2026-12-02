@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 # Build or fetch all Xiaomi Pad 8 Pro (piano) hardware, firmware, fingerprint,
-# SunUEFI, and Plasma Mobile .deb packages for Debian 14 (Forky) arm64 into build/debs/.
+# SunUEFI, and GNOME Shell Mobile .deb packages for Debian 14 (Forky) arm64 into build/debs/.
 set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -25,7 +25,7 @@ echo "[debs] Building piano-gnome-mobile..."
 PM_STAGE="$WORK/piano-gnome-mobile"
 rm -rf "$PM_STAGE"
 mkdir -p "$PM_STAGE/DEBIAN"
-cp -a "$ROOT/packages/piano-plasma-mobile/." "$PM_STAGE/"
+cp -a "$ROOT/packages/piano-gnome-mobile/." "$PM_STAGE/"
 cat > "$PM_STAGE/DEBIAN/control" <<'EOF'
 Package: piano-gnome-mobile
 Version: 1.0.0-1

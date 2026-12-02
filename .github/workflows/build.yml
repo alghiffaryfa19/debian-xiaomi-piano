@@ -1,4 +1,4 @@
-name: Build Debian 14 (Forky) Plasma Mobile Images
+name: Build Debian 14 (Forky) GNOME Shell Mobile Images
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ on:
           - private
           - generic
       autologin:
-        description: "Enable SDDM auto-login into Plasma Mobile"
+        description: "Enable GDM3 auto-login into GNOME Shell Mobile"
         required: true
         default: "true"
         type: choice
@@ -138,19 +138,19 @@ jobs:
       - name: Compress artifacts for upload
         run: |
           cd out
-          zstd -T0 -12 --rm root-debian-plasma-mobile.sparse.img -o root-debian-plasma-mobile.sparse.img.zst
+          zstd -T0 -12 --rm root-debian-gnome-mobile.sparse.img -o root-debian-gnome-mobile.sparse.img.zst
           zstd -T0 -12 --rm esp.sparse.img -o esp.sparse.img.zst
-          sha256sum SunUEFI-Module.zip esp.sparse.img.zst root-debian-plasma-mobile.sparse.img.zst > SHA256SUMS.zst
+          sha256sum SunUEFI-Module.zip esp.sparse.img.zst root-debian-gnome-mobile.sparse.img.zst > SHA256SUMS.zst
           ls -lh
 
       - name: Upload workflow build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: debian-forky-plasma-mobile-piano-${{ steps.mode.outputs.effective_mode }}
+          name: debian-forky-gnome-mobile-piano-${{ steps.mode.outputs.effective_mode }}
           path: |
             out/SunUEFI-Module.zip
             out/esp.sparse.img.zst
-            out/root-debian-plasma-mobile.sparse.img.zst
+            out/root-debian-gnome-mobile.sparse.img.zst
             out/SHA256SUMS
             out/SHA256SUMS.zst
           retention-days: 14
@@ -165,6 +165,6 @@ jobs:
           files: |
             out/SunUEFI-Module.zip
             out/esp.sparse.img.zst
-            out/root-debian-plasma-mobile.sparse.img.zst
+            out/root-debian-gnome-mobile.sparse.img.zst
             out/SHA256SUMS
             out/SHA256SUMS.zst

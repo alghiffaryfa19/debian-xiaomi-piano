@@ -85,7 +85,7 @@ fi
 cat > "$ROOTFS/etc/piano/build-manifest.json" <<EOF
 {
   "distro": "Debian 14 (forky)",
-  "desktop": "Plasma Mobile",
+  "desktop": "GNOME Shell Mobile",
   "bootloader": "Project-SunUEFI",
   "generic_mode": $PIANO_GENERIC_MODE,
   "provisioned": {

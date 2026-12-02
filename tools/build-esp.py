@@ -132,7 +132,7 @@ def main():
         entry_name = f"linux-{krel}.conf"
         entry_conf = work / entry_name
         entry_conf.write_text(
-            f"title Debian GNU/Linux 14 (Forky) Plasma Mobile\n"
+            f"title Debian GNU/Linux 14 (Forky) GNOME Shell Mobile\n"
             f"version {krel}\n"
             f"linux /linux/{krel}/linux\n"
             f"initrd /linux/{krel}/initrd\n"

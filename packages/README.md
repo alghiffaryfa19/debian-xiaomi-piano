@@ -12,4 +12,4 @@
 | `piano-mesa` | `yzddmr6/xiaomipad-8pro-mainline` (`mesa/`) | Adreno 830 Turnip (Vulkan) and Freedreno (OpenGL) Mesa packages |
 | `piano-fingerprint` | `BigfootACA/xiaomi-piano-libfprint-gfpia` + `packages/piano-fingerprint/` | `qcomtee-fs-supplicant`, `xiaomi-fingerprint-supplicant.service`, `libfprint-2-2` (`1:1.94.100+piano1` with `xiaomi_piano` driver), `fprintd` drop-in, and module autoload config |
 | `piano-sunuefi-tools` | `slwyts/Project-SunUEFI` (`linux/userspace/`) | `piano-next-boot`, `piano-next-boot-helper`, Polkit policy, and desktop entries (`Return to Android`, `UEFI Boot Menu`) |
-| `piano-plasma-mobile` | `packages/piano-plasma-mobile/` | SDDM Wayland + `20-native-kms.conf`, `kwinoutputconfig.json` (3200x2136 @ 120Hz, 200% scale, auto-rotation), PowerDevil profile, touchpad natural scroll |
+| `piano-gnome-mobile` | `packages/piano-gnome-mobile/` | GDM3 Wayland + `20-native-kms.conf`, dconf defaults (200% scale, auto-rotation, touchpad natural scroll), `monitors.xml` (3200x2136 @ 120Hz), ALSA UCM2, PipeWire 4-speaker upmix |

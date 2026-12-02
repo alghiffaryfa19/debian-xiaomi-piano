@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# Master build entrypoint for Debian 14 (Forky) + Plasma Mobile on Xiaomi Pad 8 Pro (piano).
+# Master build entrypoint for Debian 14 (Forky) + GNOME Shell Mobile on Xiaomi Pad 8 Pro (piano).
 set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -14,10 +14,10 @@ Commands:
   sources     Fetch pinned upstream git repositories into build/sources/
   sunuefi     Download and verify SunUEFI-Module.zip from pinned Project-SunUEFI release
   kernel      Build Linux 7.4-rc2 kernel + fingerprint DTS patch + xiaomi-fp-uio (.deb)
-  debs        Build/stage Debian 14 (Forky) hardware, fingerprint, SunUEFI, and Plasma Mobile .deb packages
-  rootfs      Assemble Debian 14 (Forky) arm64 + Plasma Mobile rootfs (requires root/sudo)
-  esp         Build 512 MiB 4K-sector FAT32 ESP image (SUNUEFI_ESP) with systemd-boot + UKI
-  image       Build root-debian-plasma-mobile.sparse.img + esp.sparse.img + SHA256SUMS
+  debs        Build/stage Debian 14 (Forky) hardware, fingerprint, SunUEFI, and GNOME Shell Mobile .deb packages
+  rootfs      Assemble Debian 14 (Forky) arm64 + GNOME Shell Mobile rootfs (requires root/sudo)
+  esp         Build 512 MiB 4K-sector FAT32 ESP image (SUNUEFI_ESP) with systemd-boot + BLS
+  image       Build root-debian-gnome-mobile.sparse.img + esp.sparse.img + SHA256SUMS
   gpt         Generate offline LUN 0 GPT binaries (pass --mode single|dual)
   all         Run sources -> sunuefi -> kernel -> debs -> rootfs -> esp -> image
   check       Run syntax, JSON, patch dry-run, and private-file leak checks
@@ -67,7 +67,6 @@ run_check() {
     echo "[check] 3. Validating JSON configuration files..."
     for jf in "$ROOT"/config/*.json \
               "$ROOT"/rootfs/overlay/etc/piano/layout.json \
-              "$ROOT"/packages/piano-plasma-mobile/etc/skel/.config/kwinoutputconfig.json \
               "$ROOT"/private.example/device/thp-calibration.json.example; do
         python3 -c "import json, sys; json.load(open(sys.argv[1]))" "$jf"
     done

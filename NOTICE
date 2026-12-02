@@ -12,7 +12,7 @@ for the Xiaomi Pad 8 Pro (`xiaomi,piano`, Qualcomm Snapdragon 8 Elite / SM8750):
 2. **slwyts/Project-SunUEFI**
    - URL: https://github.com/slwyts/Project-SunUEFI
    - License: Per-file licenses (BSD-2-Clause-Patent for EDK2/UEFI, MIT / GPL-2.0 for Linux tooling).
-   - Provides: Combined BOOT + EDK2 UEFI firmware (`SunUEFI-Module.zip`), `sunuefi_esp` / `sunuefi_root` boot architecture, `EFI_DT_FIXUP_PROTOCOL` runtime memory/panel/RTC/Gunyah handoff, `piano-next-boot` boot selector utility, and KDE/SDDM Wayland display configuration patterns.
+   - Provides: Combined BOOT + EDK2 UEFI firmware (`SunUEFI-Module.zip`), `sunuefi_esp` / `sunuefi_root` boot architecture, `EFI_DT_FIXUP_PROTOCOL` runtime memory/panel/RTC/Gunyah handoff, `piano-next-boot` boot selector utility, and GNOME/GDM Wayland display configuration patterns.
 
 3. **BigfootACA/xiaomi-piano-libfprint-gfpia**
    - URL: https://github.com/BigfootACA/xiaomi-piano-libfprint-gfpia

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# Assemble the Debian 14 (Forky) arm64 + KDE Plasma Mobile rootfs in build/rootfs/.
+# Assemble the Debian 14 (Forky) arm64 + GNOME Shell Mobile rootfs in build/rootfs/.
 set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"

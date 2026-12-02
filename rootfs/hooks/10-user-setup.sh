@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# Hook 10: Provision build-time user, password, hostname, locale, timezone, and SDDM autologin.
+# Hook 10: Provision build-time user, password, hostname, locale, timezone, and GDM3 autologin.
 set -euo pipefail
 
 ROOTFS="${1:?Usage: 10-user-setup.sh <rootfs-dir>}"
@@ -79,7 +79,7 @@ else
     printf '%s:%s\n' "$PIANO_USER" "$PIANO_PASSWORD" | chroot "$ROOTFS" chpasswd
 fi
 
-# Copy /etc/skel/.config defaults (KWin 3200x2136@120Hz scale 2, PowerDevil, Touchpad)
+# Copy /etc/skel/.config defaults (GNOME monitors.xml 3200x2136@120Hz scale 2)
 USER_HOME="$ROOTFS/home/$PIANO_USER"
 mkdir -p "$USER_HOME/.config"
 if [[ -d "$ROOTFS/etc/skel/.config" ]]; then

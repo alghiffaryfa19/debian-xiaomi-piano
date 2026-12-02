@@ -11,3 +11,7 @@ Pin-Priority: 1001
 Package: piano-*
 Pin: release o=xiaomipad-8pro-mainline
 Pin-Priority: 1001
+
+Package: gnome-shell mutter gnome-settings-daemon
+Pin: version 51.1+mobile*
+Pin-Priority: 1001

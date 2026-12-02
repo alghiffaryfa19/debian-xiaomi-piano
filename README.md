@@ -1,10 +1,10 @@
-# Debian 14 (Forky) + Plasma Mobile for Xiaomi Pad 8 Pro (`piano`)
+# Debian 14 (Forky) + GNOME Shell Mobile for Xiaomi Pad 8 Pro (`piano`)
 
-Mainline Linux 7.4-rc2 with **Debian 14 (Forky)** and **KDE Plasma Mobile** on the Xiaomi Pad 8 Pro (`xiaomi,piano`, Snapdragon 8 Elite / SM8750).
+Mainline Linux 7.4-rc2 with **Debian 14 (Forky)** and **GNOME Shell Mobile 51** on the Xiaomi Pad 8 Pro (`xiaomi,piano`, Snapdragon 8 Elite / SM8750).
 
 ## Key Features
 
-- **Distro & Desktop**: Debian 14 (`forky`) `arm64` + KDE Plasma Mobile (Wayland, 3200×2136 @ 120 Hz, 200% scale, SDDM auto-login enabled by default).
+- **Distro & Desktop**: Debian 14 (`forky`) `arm64` + GNOME Shell Mobile 51 (`World/MobileShell`, Wayland, 3200×2136 @ 120 Hz, 200% scale, GDM3 auto-login enabled by default).
 - **Build-Time User & Per-Unit Provisioning**: Your user account, password, touch calibration, Wi-Fi/Bluetooth MACs, sensor calibration, and fingerprint firmware are baked directly into the rootfs during the build from a private repo/folder (never exposed to public forks).
 - **UEFI & Dual/Single Boot**: Powered by [Project-SunUEFI](https://github.com/slwyts/Project-SunUEFI) (`SunUEFI-Module.zip` + `systemd-boot` UKI). Supports both **Dual Boot** (alongside Android) and **Single Boot** (maximum Linux storage).
 - **Kernel, Firmware & Userspace**: Adapted from [yzddmr6/xiaomipad-8pro-mainline](https://github.com/yzddmr6/xiaomipad-8pro-mainline) and [yzddmr6/linux-sm8750](https://github.com/yzddmr6/linux-sm8750).

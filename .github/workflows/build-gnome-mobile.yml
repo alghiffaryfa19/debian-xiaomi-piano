@@ -133,12 +133,13 @@ jobs:
           cd mutter-mobile-${COMMIT}
           meson setup build \
             --prefix=/usr \
-            -Dudev=true \
-            -Dnative_backend=true \
             -Dintrospection=true \
             -Dxwayland_path=/usr/bin/Xwayland \
             -Dremote_desktop=true \
-            -Dtests=disabled
+            -Dtests=disabled \
+            -Dinstalled_tests=false \
+            -Ddocs=false \
+            -Dgsd_lockstep=false
           meson compile -C build
           DESTDIR="$(pwd)/pkg" meson install -C build
 
