@@ -1,20 +1,25 @@
 From: Debian Xiaomi Piano <piano@example.invalid>
-Subject: [PATCH] tee: qcomtee: fall back to CMA for large SHM allocations
+Subject: [PATCH] tee: qcomtee: allocate SHM below 4 GiB with CMA fallback
 
-On arm64 with 4K pages, tee_dyn_shm_alloc_helper() uses
-alloc_pages_exact(), which is limited to MAX_PAGE_ORDER (4 MiB).
-Trusted applications such as the Xiaomi Pad 8 Pro Goodix fingerprint
-TA (gfpia, ~11.2 MiB) exceed 4 MiB and fail TEE_IOC_SHM_ALLOC with
--ENOMEM.
+On arm64 with 4K pages, tee_dyn_shm_alloc_helper() allocates from
+GFP_KERNEL (which on >4 GiB RAM systems returns physical addresses above
+4 GiB, e.g. 0x9_3c98_a000) and uses alloc_pages_exact(), which is also
+limited to MAX_PAGE_ORDER (4 MiB).
 
-Fall back to allocating physically contiguous pages from the default
-CMA area when tee_dyn_shm_alloc_helper() returns -ENOMEM, and release
-them via cma_release() in pool_op_free() when they belong to CMA.
+QTEE's QSEEComCompat / 32-bit TAs (such as Goodix gfpia, ~11.2 MiB)
+reject payload physical addresses >= 4 GiB (returning auxiliary
+0xffffffff) and fail allocations > 4 MiB with -ENOMEM.
+
+Allocate qcomtee SHM pages using GFP_KERNEL | GFP_DMA32 | __GFP_ZERO
+when within MAX_PAGE_ORDER, and fall back to the default CMA area
+when > MAX_PAGE_ORDER or when buddy allocation fails. Release via
+cma_release() when the pages belong to CMA, or free_pages_exact()
+otherwise.
 
 Signed-off-by: Debian Xiaomi Piano <piano@example.invalid>
 ---
- drivers/tee/qcomtee/shm.c | 49 ++++++++++++++++++++++++++++++++++++---
- 1 file changed, 46 insertions(+), 3 deletions(-)
+ drivers/tee/qcomtee/shm.c | 66 +++++++++++++++++++++++++++++++++++++--
+ 1 file changed, 63 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/tee/qcomtee/shm.c b/drivers/tee/qcomtee/shm.c
 index 111111111111..222222222222 100644
@@ -29,41 +34,61 @@ index 111111111111..222222222222 100644
  #include <linux/firmware/qcom/qcom_tzmem.h>
  #include <linux/mm.h>
  
-@@ -114,15 +116,77 @@ static int qcomtee_shm_unregister(struct tee_context *ctx, struct tee_shm *shm)
+@@ -114,15 +116,80 @@ static int qcomtee_shm_unregister(struct tee_context *ctx, struct tee_shm *shm)
  	return 0;
  }
  
-+static int qcomtee_cma_shm_alloc(struct tee_shm *shm, size_t size)
++static void qcomtee_shm_pages_free(void *kaddr, size_t size)
 +{
-+	size_t nr_pages = roundup(size, PAGE_SIZE) / PAGE_SIZE;
 +	struct cma *cma = dev_get_cma_area(NULL);
++	struct page *page = virt_to_page(kaddr);
++
++	if (!cma || !cma_release(cma, page, size >> PAGE_SHIFT))
++		free_pages_exact(kaddr, size);
++}
++
+ static int pool_op_alloc(struct tee_shm_pool *pool, struct tee_shm *shm,
+ 			 size_t size, size_t align)
+ {
+-	return tee_dyn_shm_alloc_helper(shm, size, align, qcomtee_shm_register);
++	size_t nr_pages = roundup(size, PAGE_SIZE) / PAGE_SIZE;
 +	struct page **pages;
-+	struct page *page;
++	void *kaddr = NULL;
 +	size_t i;
 +	int rc;
 +
 +	if (!nr_pages)
 +		return -EINVAL;
-+	if (!cma)
-+		return -ENOMEM;
 +
-+	page = cma_alloc(cma, nr_pages, 0, false);
-+	if (!page)
-+		return -ENOMEM;
++	if (get_order(nr_pages * PAGE_SIZE) <= MAX_PAGE_ORDER)
++		kaddr = alloc_pages_exact(nr_pages * PAGE_SIZE,
++					  GFP_KERNEL | GFP_DMA32 | __GFP_ZERO);
 +
-+	shm->kaddr = page_address(page);
-+	shm->paddr = page_to_phys(page);
++	if (!kaddr) {
++		struct cma *cma = dev_get_cma_area(NULL);
++		struct page *page;
++
++		if (!cma)
++			return -ENOMEM;
++		page = cma_alloc(cma, nr_pages, 0, false);
++		if (!page)
++			return -ENOMEM;
++		kaddr = page_address(page);
++		memset(kaddr, 0, nr_pages * PAGE_SIZE);
++	}
++
++	shm->kaddr = kaddr;
++	shm->paddr = virt_to_phys(kaddr);
 +	shm->size = nr_pages * PAGE_SIZE;
-+	memset(shm->kaddr, 0, shm->size);
 +
 +	pages = kzalloc_objs(*pages, nr_pages);
 +	if (!pages) {
-+		cma_release(cma, page, nr_pages);
++		qcomtee_shm_pages_free(shm->kaddr, shm->size);
 +		shm->kaddr = NULL;
 +		return -ENOMEM;
 +	}
 +	for (i = 0; i < nr_pages; i++)
-+		pages[i] = page + i;
++		pages[i] = virt_to_page((u8 *)shm->kaddr + i * PAGE_SIZE);
 +
 +	shm->pages = pages;
 +	shm->num_pages = nr_pages;
@@ -73,36 +98,19 @@ index 111111111111..222222222222 100644
 +	if (rc) {
 +		kfree(pages);
 +		shm->pages = NULL;
-+		cma_release(cma, page, nr_pages);
++		qcomtee_shm_pages_free(shm->kaddr, shm->size);
 +		shm->kaddr = NULL;
 +		return rc;
 +	}
 +
 +	return 0;
-+}
-+
- static int pool_op_alloc(struct tee_shm_pool *pool, struct tee_shm *shm,
- 			 size_t size, size_t align)
- {
--	return tee_dyn_shm_alloc_helper(shm, size, align, qcomtee_shm_register);
-+	int rc;
-+
-+	rc = tee_dyn_shm_alloc_helper(shm, size, align, qcomtee_shm_register);
-+	if (rc == -ENOMEM)
-+		rc = qcomtee_cma_shm_alloc(shm, size);
-+
-+	return rc;
  }
  
  static void pool_op_free(struct tee_shm_pool *pool, struct tee_shm *shm)
  {
 -	tee_dyn_shm_free_helper(shm, qcomtee_shm_unregister);
-+	struct cma *cma = dev_get_cma_area(NULL);
-+	struct page *page = virt_to_page(shm->kaddr);
-+
 +	qcomtee_shm_unregister(shm->ctx, shm);
-+	if (!cma || !cma_release(cma, page, shm->size >> PAGE_SHIFT))
-+		free_pages_exact(shm->kaddr, shm->size);
++	qcomtee_shm_pages_free(shm->kaddr, shm->size);
 +	shm->kaddr = NULL;
 +	kfree(shm->pages);
 +	shm->pages = NULL;

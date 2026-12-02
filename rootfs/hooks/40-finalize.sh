@@ -40,9 +40,11 @@ if command -v dconf >/dev/null 2>&1; then
     dconf update || true
 fi
 
-# Enable PAM fprintd authentication for lock screen, sudo, and Polkit
+# Keep pam_fprintd out of common-auth: GDM and GNOME lockscreen already use
+# /etc/pam.d/gdm-fingerprint, and having pam_fprintd in common-auth causes
+# gdm-password to race Claim() against gdm-fingerprint and exhaust D-Bus.
 if command -v pam-auth-update >/dev/null 2>&1; then
-    pam-auth-update --enable fprintd --force || true
+    pam-auth-update --disable fprintd --force || true
 fi
 
 # Build dracut initramfs for the installed Piano kernel

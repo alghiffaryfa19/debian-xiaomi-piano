@@ -248,6 +248,28 @@ jobs:
           git checkout "${COMMIT}"
           git submodule update --init --recursive
 
+      - name: Patch MobileShell lockscreen JS bugs
+        run: |
+          cd gnome-shell-mobile-${COMMIT}
+          python3 - <<'PY'
+          import pathlib
+
+          ss = pathlib.Path("js/ui/screenShield.js")
+          ss_text = ss.read_text()
+          assert "Meta.PowerSaveMode.ON" in ss_text, "Meta.PowerSaveMode.ON not found"
+          ss.write_text(ss_text.replace("Meta.PowerSaveMode.ON", "(Meta.PowerSaveMode?.ON ?? 0)"))
+
+          ud = pathlib.Path("js/ui/unlockDialog.js")
+          ud_text = ud.read_text()
+          target = "    cancelUnlock() {\n        this._showClock();\n    }"
+          assert target in ud_text, "cancelUnlock() not found"
+          ud.write_text(ud_text.replace(
+              target,
+              target + "\n\n    cancel() {\n        this.cancelUnlock();\n    }",
+              1,
+          ))
+          PY
+
       - name: Build & Package gnome-shell-mobile.deb
         run: |
           cd gnome-shell-mobile-${COMMIT}
