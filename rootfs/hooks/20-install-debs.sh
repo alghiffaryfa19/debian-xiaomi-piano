@@ -24,6 +24,7 @@ apt-get update
 apt-get install -y --no-install-recommends --allow-downgrades \
     -o Dpkg::Options::="--force-confdef" \
     -o Dpkg::Options::="--force-confold" \
+    -o Dpkg::Options::="--force-overwrite" \
     /tmp/piano-debs/*.deb iio-sensor-proxy-
 rm -rf /tmp/piano-debs
 CHROOT_EOF

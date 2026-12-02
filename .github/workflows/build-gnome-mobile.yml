@@ -150,8 +150,8 @@ jobs:
           Architecture: arm64
           Maintainer: debian-xiaomi-piano <noreply@localhost>
           Depends: gnome-settings-daemon
-          Provides: mutter-common
-          Replaces: mutter, mutter-common
+          Provides: mutter-common, mutter-common-bin
+          Replaces: mutter, mutter-common, mutter-common-bin
           Description: Mutter Mobile for Debian 14 (Forky)
           EOF
 
