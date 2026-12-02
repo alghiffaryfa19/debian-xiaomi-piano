@@ -154,6 +154,20 @@ for deb in "$APT_CACHE"/*.deb; do
         cp -a "$ROOT/packages/piano-device-support/." "$DS_STAGE/"
         mkdir -p "$DS_STAGE/etc/piano"
         cp -f "$ROOT/rootfs/overlay/etc/piano/layout.json" "$DS_STAGE/etc/piano/layout.json"
+        # Allow charge-indicator@tablet-linux on GNOME Shell 51 (MobileShell 51.1.mobile.23)
+        CHARGE_META="$DS_STAGE/usr/share/gnome-shell/extensions/charge-indicator@tablet-linux/metadata.json"
+        if [[ -f "$CHARGE_META" ]]; then
+            python3 - "$CHARGE_META" <<'PY'
+import json, pathlib, sys
+p = pathlib.Path(sys.argv[1])
+data = json.loads(p.read_text())
+versions = list(data.get("shell-version", []))
+if "51" not in versions:
+    versions.append("51.1.mobile.23")
+data["shell-version"] = versions
+p.write_text(json.dumps(data, indent=4) + "\n")
+PY
+        fi
         chmod 755 "$DS_STAGE/usr/libexec/piano/piano-grow-root"
         for script in postinst postrm prerm; do
             if [[ -f "$DS_STAGE/DEBIAN/$script" ]]; then

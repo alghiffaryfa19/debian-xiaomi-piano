@@ -2,7 +2,7 @@
 
 [org/gnome/shell]
 always-show-log-out=true
-enabled-extensions=['force-phone-mode@fauzan.id']
+enabled-extensions=['force-phone-mode@fauzan.id', 'charge-indicator@tablet-linux']
 
 [org/gnome/mutter]
 experimental-features=['scale-monitor-framebuffer', 'xwayland-native-scaling']
