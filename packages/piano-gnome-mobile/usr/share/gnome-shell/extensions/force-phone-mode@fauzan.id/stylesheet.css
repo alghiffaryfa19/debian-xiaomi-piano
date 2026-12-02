@@ -1,0 +1,35 @@
+/* Tablet-friendly app grid & folder spacing when Phone Mode (#uiGroup.xsmall) is active on large screens */
+
+#uiGroup.xsmall #appDisplay {
+  margin-top: 12px;
+  margin-bottom: 12px;
+}
+
+#uiGroup.xsmall #appDisplay .icon-grid {
+  row-spacing: 12px;
+  column-spacing: 12px;
+  max-row-spacing: 24px;
+  max-column-spacing: 24px;
+  page-padding-left: 32px;
+  page-padding-right: 32px;
+}
+
+#uiGroup.xsmall #appDisplay .overview-tile {
+  border-radius: 16px;
+  padding: 12px;
+}
+
+#uiGroup.xsmall #appDisplay .overview-tile StLabel {
+  font-size: 10pt;
+  padding-top: 4px;
+}
+
+#uiGroup.xsmall .app-folder-dialog {
+  width: 540px;
+  height: 540px;
+}
+
+#uiGroup.xsmall #overviewGroup .page-indicators {
+  margin-top: 8px;
+  margin-bottom: 12px;
+}

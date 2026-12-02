@@ -50,6 +50,8 @@
     "sound-theme-freedesktop",
     "wireplumber",
     "libspa-0.2-bluetooth",
+    "libspa-0.2-libcamera",
+    "gstreamer1.0-libcamera",
     "bluez",
     "wpasupplicant",
     "fprintd",
@@ -97,11 +99,16 @@
     "snapshot",
     "xdg-desktop-portal-gnome",
     "xdg-user-dirs",
+    "gir1.2-gnomeautoar-0.1",
+    "gir1.2-modemmanager-1.0",
+    "at-spi2-core",
+    "rtkit",
     "power-profiles-daemon",
     "libpam-systemd",
     "dbus-user-session",
     "fonts-noto",
     "fonts-noto-cjk",
-    "fonts-noto-color-emoji"
+    "fonts-noto-color-emoji",
+    "gnome-extensions-app"
   ]
 }

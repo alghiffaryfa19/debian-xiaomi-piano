@@ -1,5 +1,9 @@
 # Default GNOME Shell Mobile settings for Xiaomi Pad 8 Pro (piano)
 
+[org/gnome/shell]
+always-show-log-out=true
+enabled-extensions=['force-phone-mode@fauzan.id']
+
 [org/gnome/mutter]
 experimental-features=['scale-monitor-framebuffer', 'xwayland-native-scaling']
 

@@ -255,7 +255,7 @@ jobs:
             --prefix=/usr \
             -Dsystemd=true \
             -Dnetworkmanager=true \
-            -Dcamera_monitor=false \
+            -Dcamera_monitor=true \
             -Dtests=false
           meson compile -C build
           DESTDIR="$(pwd)/pkg" meson install -C build
