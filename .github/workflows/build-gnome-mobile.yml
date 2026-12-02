@@ -1,0 +1,313 @@
+name: Build GNOME Shell Mobile (.deb) for Debian 14 (Forky)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-gnome-mobile.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  gsd:
+    name: Build GSD Mobile (.deb)
+    runs-on: ubuntu-24.04-arm
+    container:
+      image: debian:forky
+
+    env:
+      PKGVER: 51.1+mobile.23
+      PKGREL: 1
+      BRANCH: mobile-51
+      COMMIT: 51.1.mobile.23
+
+    steps:
+      - name: Install build dependencies
+        run: |
+          if [ -f /etc/apt/sources.list.d/debian.sources ]; then
+            sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources
+          fi
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential meson ninja-build pkg-config git ca-certificates
+          apt-get build-dep -y gnome-settings-daemon
+
+      - name: Clone GSD Mobile source
+        run: |
+          git clone --recursive \
+            https://gitlab.gnome.org/World/MobileShell/gnome-settings-daemon-mobile.git \
+            -b "${BRANCH}" \
+            gnome-settings-daemon-mobile-${COMMIT}
+          cd gnome-settings-daemon-mobile-${COMMIT}
+          git checkout "${COMMIT}"
+          git submodule update --init --recursive
+
+      - name: Build & Package gsd-mobile.deb
+        run: |
+          cd gnome-settings-daemon-mobile-${COMMIT}
+          meson setup build \
+            --prefix=/usr \
+            -Dsystemd=true \
+            -Db_lto=true \
+            -Delogind=false
+          meson compile -C build
+          DESTDIR="$(pwd)/pkg" meson install -C build
+
+          mkdir -p deb/DEBIAN deb/usr
+          cp -r pkg/usr/* deb/usr/
+
+          cat > deb/DEBIAN/control <<EOF
+          Package: gnome-settings-daemon
+          Version: ${PKGVER}-${PKGREL}
+          Architecture: arm64
+          Maintainer: debian-xiaomi-piano <noreply@localhost>
+          Depends: pipewire-pulse | pulseaudio, gsettings-desktop-schemas
+          Provides: gnome-settings-daemon-common
+          Replaces: gnome-settings-daemon, gnome-settings-daemon-common
+          Conflicts: gnome-settings-daemon-common (<< ${PKGVER})
+          Description: GNOME Settings Daemon Mobile for Debian 14 (Forky)
+          EOF
+
+          dpkg-deb --build deb ../gsd-mobile.deb
+
+      - name: Upload gsd-mobile.deb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gsd-mobile-deb
+          path: gsd-mobile.deb
+          retention-days: 7
+          if-no-files-found: error
+
+  mutter:
+    name: Build Mutter Mobile (.deb)
+    needs: gsd
+    runs-on: ubuntu-24.04-arm
+    container:
+      image: debian:forky
+
+    env:
+      PKGVER: 51.1+mobile.23
+      PKGREL: 1
+      BRANCH: mobile-51
+      COMMIT: 51.1.mobile.23
+
+    steps:
+      - name: Install build dependencies
+        run: |
+          if [ -f /etc/apt/sources.list.d/debian.sources ]; then
+            sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources
+          fi
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential meson ninja-build pkg-config git ca-certificates
+          apt-get build-dep -y mutter gnome-settings-daemon
+          mkdir -p /usr/share/dbus-1/interfaces
+          ln -sf /usr/share/dbus-1/interfaces/org.gnome.Sysprof.Profiler.xml \
+                 /usr/share/dbus-1/interfaces/org.gnome.Sysprof3.Profiler.xml || true
+
+      - name: Download & Install GSD Mobile
+        uses: actions/download-artifact@v4
+        with:
+          name: gsd-mobile-deb
+          path: deps/gsd
+
+      - name: Install gsd-mobile.deb
+        run: |
+          apt-get install -y --allow-downgrades \
+            -o Dpkg::Options::="--force-overwrite" \
+            ./deps/gsd/*.deb
+
+      - name: Clone Mutter Mobile source
+        run: |
+          git clone --recursive \
+            https://gitlab.gnome.org/World/MobileShell/mutter-mobile.git \
+            -b "${BRANCH}" \
+            mutter-mobile-${COMMIT}
+          cd mutter-mobile-${COMMIT}
+          git checkout "${COMMIT}"
+          git submodule update --init --recursive
+
+      - name: Build & Package mutter-mobile.deb
+        run: |
+          cd mutter-mobile-${COMMIT}
+          meson setup build \
+            --prefix=/usr \
+            -Dudev=true \
+            -Dnative_backend=true \
+            -Dintrospection=true \
+            -Dxwayland_path=/usr/bin/Xwayland \
+            -Dremote_desktop=true \
+            -Dtests=disabled
+          meson compile -C build
+          DESTDIR="$(pwd)/pkg" meson install -C build
+
+          mkdir -p deb/DEBIAN deb/usr
+          cp -r pkg/* deb/
+
+          cat > deb/DEBIAN/control <<EOF
+          Package: mutter
+          Version: ${PKGVER}-${PKGREL}
+          Architecture: arm64
+          Maintainer: debian-xiaomi-piano <noreply@localhost>
+          Depends: gnome-settings-daemon
+          Provides: mutter-common
+          Replaces: mutter, mutter-common
+          Description: Mutter Mobile for Debian 14 (Forky)
+          EOF
+
+          cat > deb/DEBIAN/postinst <<'EOF'
+          #!/bin/sh
+          set -e
+          ldconfig
+          EOF
+          chmod 0755 deb/DEBIAN/postinst
+
+          dpkg-deb --build deb ../mutter-mobile.deb
+
+      - name: Upload mutter-mobile.deb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutter-mobile-deb
+          path: mutter-mobile.deb
+          retention-days: 7
+          if-no-files-found: error
+
+  gnome-shell:
+    name: Build GNOME Shell Mobile (.deb) & Publish Release
+    needs: [gsd, mutter]
+    runs-on: ubuntu-24.04-arm
+    container:
+      image: debian:forky
+
+    env:
+      PKGVER: 51.1+mobile.23
+      PKGREL: 1
+      BRANCH: mobile-51
+      COMMIT: 51.1.mobile.23
+
+    steps:
+      - name: Install build dependencies
+        run: |
+          if [ -f /etc/apt/sources.list.d/debian.sources ]; then
+            sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources
+          fi
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential meson ninja-build pkg-config cmake git ca-certificates
+          apt-get build-dep -y gnome-shell mutter gnome-settings-daemon
+
+      - name: Download GSD Mobile artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: gsd-mobile-deb
+          path: deps/gsd
+
+      - name: Download Mutter Mobile artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: mutter-mobile-deb
+          path: deps/mutter
+
+      - name: Install GSD & Mutter Mobile and configure pkg-config
+        run: |
+          apt-get install -y --allow-downgrades \
+            -o Dpkg::Options::="--force-overwrite" \
+            ./deps/gsd/*.deb ./deps/mutter/*.deb
+          ldconfig
+
+          mkdir -p /tmp/mobile-pkgconfig
+          GSD_PC="$(pkg-config --path gnome-settings-daemon)"
+          cp "$GSD_PC" /tmp/mobile-pkgconfig/gnome-settings-daemon.pc
+          sed -i "s/^Version:.*/Version: ${COMMIT}/" /tmp/mobile-pkgconfig/gnome-settings-daemon.pc
+
+          cat > /tmp/mobile-pkgconfig/systemd.pc <<'EOF'
+          prefix=/usr
+          exec_prefix=${prefix}
+          libdir=${exec_prefix}/lib/aarch64-linux-gnu
+          includedir=${prefix}/include
+
+          Name: systemd
+          Description: systemd
+          Version: 257
+          Libs: -lsystemd
+          Cflags: -I${includedir}
+
+          systemduserunitdir=/usr/lib/systemd/user
+          systemdsystemunitdir=/usr/lib/systemd/system
+          EOF
+
+          echo "PKG_CONFIG_PATH=/tmp/mobile-pkgconfig:/usr/lib/aarch64-linux-gnu/pkgconfig:/usr/lib/pkgconfig:/usr/share/pkgconfig" >> "$GITHUB_ENV"
+
+      - name: Clone GNOME Shell Mobile source
+        run: |
+          git clone --recursive \
+            https://gitlab.gnome.org/World/MobileShell/gnome-shell-mobile.git \
+            -b "${BRANCH}" \
+            gnome-shell-mobile-${COMMIT}
+          cd gnome-shell-mobile-${COMMIT}
+          git checkout "${COMMIT}"
+          git submodule update --init --recursive
+
+      - name: Build & Package gnome-shell-mobile.deb
+        run: |
+          cd gnome-shell-mobile-${COMMIT}
+          meson setup build \
+            --prefix=/usr \
+            -Dsystemd=true \
+            -Dnetworkmanager=true \
+            -Dcamera_monitor=false \
+            -Dtests=false
+          meson compile -C build
+          DESTDIR="$(pwd)/pkg" meson install -C build
+          rm -f pkg/usr/share/applications/org.gnome.Extensions.desktop || true
+
+          mkdir -p deb/DEBIAN deb/usr
+          cp -r pkg/usr/* deb/usr/
+
+          cat > deb/DEBIAN/control <<EOF
+          Package: gnome-shell
+          Version: ${PKGVER}-${PKGREL}
+          Architecture: arm64
+          Maintainer: debian-xiaomi-piano <noreply@localhost>
+          Depends: mutter, gnome-settings-daemon, pipewire-pulse | pulseaudio
+          Provides: gnome-shell-mobile, gnome-shell-common
+          Replaces: gnome-shell, gnome-shell-common
+          Conflicts: gnome-shell-common (<< ${PKGVER})
+          Description: GNOME Shell Mobile for Debian 14 (Forky)
+          EOF
+
+          dpkg-deb --build deb ../gnome-shell-mobile.deb
+
+      - name: Collect all GNOME Mobile .deb packages
+        run: |
+          mkdir -p release-debs
+          cp deps/gsd/*.deb release-debs/
+          cp deps/mutter/*.deb release-debs/
+          cp gnome-shell-mobile.deb release-debs/
+          ls -lh release-debs/
+
+      - name: Upload GNOME Shell Mobile artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gnome-shell-mobile-debs
+          path: release-debs/*.deb
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Publish GNOME Mobile .deb packages to GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: gnome-mobile-51
+          name: "GNOME Shell Mobile 51 (Debian 14 Forky arm64)"
+          body: |
+            GNOME Shell Mobile 51 (`51.1.mobile.23`) `.deb` packages for Debian 14 (Forky) `arm64`:
+            - `gsd-mobile.deb`
+            - `mutter-mobile.deb`
+            - `gnome-shell-mobile.deb`
+          draft: false
+          prerelease: false
+          files: "release-debs/*.deb"
+          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

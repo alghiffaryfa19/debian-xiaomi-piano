@@ -11,7 +11,8 @@ export DEBIAN_FRONTEND=noninteractive
 # Enable essential system, desktop, hardware, and fingerprint services
 UNITS=(
     NetworkManager.service
-    sddm.service
+    gdm.service
+    gdm3.service
     bluetooth.service
     fprintd.service
     xiaomi-fingerprint-supplicant.service

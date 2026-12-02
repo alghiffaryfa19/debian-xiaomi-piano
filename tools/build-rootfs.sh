@@ -64,7 +64,7 @@ print(d["suite"])
 print(d["arch"])
 print(d["mirror"])
 print(",".join(d["components"]))
-print(",".join(d["base_packages"] + d["plasma_mobile_packages"]))
+print(",".join(d["base_packages"] + d["gnome_mobile_packages"]))
 PY
 )
 SUITE="${CFG[0]}"
@@ -76,7 +76,7 @@ PACKAGES="${CFG[4]}"
 rm -rf "$ROOTFS_DIR"
 mkdir -p "$ROOTFS_DIR"
 
-echo "[rootfs] Bootstrapping Debian 14 ($SUITE) [$ARCH] + Plasma Mobile..."
+echo "[rootfs] Bootstrapping Debian 14 ($SUITE) [$ARCH] + GNOME Shell Mobile..."
 KEYRING="/usr/share/keyrings/debian-archive-keyring.gpg"
 if [[ ! -f "$KEYRING" ]] || ! gpg --list-keys --keyring "$KEYRING" 78DBA3BC47EF2265 >/dev/null 2>&1; then
     echo "[rootfs] Installing latest debian-archive-keyring (2025.1) for Debian 14 Forky..."

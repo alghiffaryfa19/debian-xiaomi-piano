@@ -20,23 +20,32 @@ fi
 
 mkdir -p "$DEBS_OUT" "$WORK"
 
-# 1. Package piano-plasma-mobile (Architecture: all)
-echo "[debs] Building piano-plasma-mobile..."
-PM_STAGE="$WORK/piano-plasma-mobile"
+# 1. Package piano-gnome-mobile (Architecture: all) - audio UCM2, PipeWire upmix, display defaults
+echo "[debs] Building piano-gnome-mobile..."
+PM_STAGE="$WORK/piano-gnome-mobile"
 rm -rf "$PM_STAGE"
 mkdir -p "$PM_STAGE/DEBIAN"
 cp -a "$ROOT/packages/piano-plasma-mobile/." "$PM_STAGE/"
 cat > "$PM_STAGE/DEBIAN/control" <<'EOF'
-Package: piano-plasma-mobile
+Package: piano-gnome-mobile
 Version: 1.0.0-1
 Architecture: all
 Maintainer: debian-xiaomi-piano <builder@localhost>
 Section: x11
 Priority: optional
-Depends: plasma-mobile, sddm, kwin-wayland
-Description: KDE Plasma Mobile display, SDDM Wayland, and power configuration for Xiaomi Pad 8 Pro
+Depends: gnome-shell, gdm3, mutter, gnome-settings-daemon
+Description: GNOME Shell Mobile audio and display defaults for Xiaomi Pad 8 Pro
 EOF
-dpkg-deb --root-owner-group --build "$PM_STAGE" "$DEBS_OUT/piano-plasma-mobile_1.0.0-1_all.deb"
+dpkg-deb --root-owner-group --build "$PM_STAGE" "$DEBS_OUT/piano-gnome-mobile_1.0.0-1_all.deb"
+
+# 1b. Fetch GNOME Shell Mobile .deb packages from GitHub Release (gnome-mobile-51)
+GNOME_MOBILE_RELEASE_URL="${GNOME_MOBILE_RELEASE_URL:-https://github.com/alghiffaryfa19/debian-xiaomi-piano/releases/download/gnome-mobile-51}"
+for gdeb in gsd-mobile.deb mutter-mobile.deb gnome-shell-mobile.deb; do
+    if [[ ! -f "$DEBS_OUT/$gdeb" ]]; then
+        echo "[debs] Downloading $gdeb from $GNOME_MOBILE_RELEASE_URL..."
+        curl -fsSL -o "$DEBS_OUT/$gdeb" "$GNOME_MOBILE_RELEASE_URL/$gdeb"
+    fi
+done
 
 # 2. Package piano-sunuefi-tools from Project-SunUEFI (Architecture: all)
 echo "[debs] Building piano-sunuefi-tools..."

@@ -96,17 +96,21 @@ fi
 
 chroot "$ROOTFS" chown -R "$PIANO_USER:$PIANO_USER" "/home/$PIANO_USER"
 
-# SDDM Auto-Login configuration (enabled by default)
-mkdir -p "$ROOTFS/etc/sddm.conf.d"
+# GDM3 Auto-Login configuration (enabled by default)
+mkdir -p "$ROOTFS/etc/gdm3"
 if [[ "$PIANO_AUTOLOGIN" == "true" || "$PIANO_AUTOLOGIN" == "1" ]]; then
-    cat > "$ROOTFS/etc/sddm.conf.d/30-autologin.conf" <<EOF
-[Autologin]
-User=$PIANO_USER
-Session=plasma-mobile
-Relogin=false
+    cat > "$ROOTFS/etc/gdm3/daemon.conf" <<EOF
+[daemon]
+WaylandEnable=true
+AutomaticLoginEnable=True
+AutomaticLogin=$PIANO_USER
 EOF
-    echo "[10-user-setup] Configured SDDM autologin for '$PIANO_USER' (session: plasma-mobile)"
+    echo "[10-user-setup] Configured GDM3 autologin for '$PIANO_USER'"
 else
-    rm -f "$ROOTFS/etc/sddm.conf.d/30-autologin.conf"
-    echo "[10-user-setup] SDDM autologin disabled"
+    cat > "$ROOTFS/etc/gdm3/daemon.conf" <<EOF
+[daemon]
+WaylandEnable=true
+AutomaticLoginEnable=False
+EOF
+    echo "[10-user-setup] GDM3 autologin disabled"
 fi
