@@ -102,9 +102,6 @@ jobs:
           apt-get install -y --no-install-recommends \
             build-essential meson ninja-build pkg-config git ca-certificates
           apt-get build-dep -y mutter gnome-settings-daemon
-          mkdir -p /usr/share/dbus-1/interfaces
-          ln -sf /usr/share/dbus-1/interfaces/org.gnome.Sysprof.Profiler.xml \
-                 /usr/share/dbus-1/interfaces/org.gnome.Sysprof3.Profiler.xml || true
 
       - name: Download & Install GSD Mobile
         uses: actions/download-artifact@v4
@@ -139,6 +136,7 @@ jobs:
             -Dtests=disabled \
             -Dinstalled_tests=false \
             -Ddocs=false \
+            -Dprofiler=false \
             -Dgsd_lockstep=false
           meson compile -C build
           DESTDIR="$(pwd)/pkg" meson install -C build
