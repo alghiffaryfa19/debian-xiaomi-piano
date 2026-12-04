@@ -15,6 +15,7 @@ Commands:
   sunuefi     Download and verify SunUEFI-Module.zip from pinned Project-SunUEFI release
   kernel      Build Linux 7.4-rc2 kernel + fingerprint DTS patch + xiaomi-fp-uio (.deb)
   debs        Build/stage Debian 14 (Forky) hardware, fingerprint, SunUEFI, and GNOME Shell Mobile .deb packages
+  droidloom   Build Droidloom Android runtime .deb packages (--no-gapps by default; pass args after -- or run via rootfs)
   rootfs      Assemble Debian 14 (Forky) arm64 + GNOME Shell Mobile rootfs (requires root/sudo)
   esp         Build 512 MiB 4K-sector FAT32 ESP image (SUNUEFI_ESP) with systemd-boot + BLS
   image       Build root-debian-gnome-mobile.sparse.img + esp.sparse.img + SHA256SUMS
@@ -30,7 +31,9 @@ Options (for rootfs / all):
   --user <username>         Override PIANO_USER
   --password <pass>         Override PIANO_PASSWORD
   --password-hash <hash>    Override PIANO_PASSWORD_HASH
-  --autologin <true|false>  Override PIANO_AUTOLOGIN (default: true)
+  --autologin <true|false>              Override PIANO_AUTOLOGIN (default: true)
+  --enable-droidloom <true|false>       Include Droidloom Android runtime in rootfs (default: false)
+  --enable-droidloom-gapps <true|false> Inject LiteGapps when Droidloom is enabled (default: true)
 EOF
 }
 
@@ -49,7 +52,9 @@ while [[ $# -gt 0 ]]; do
         --user)           export PIANO_USER="$2"; shift 2 ;;
         --password)       export PIANO_PASSWORD="$2"; shift 2 ;;
         --password-hash)  export PIANO_PASSWORD_HASH="$2"; shift 2 ;;
-        --autologin)      export PIANO_AUTOLOGIN="$2"; shift 2 ;;
+        --autologin)              export PIANO_AUTOLOGIN="$2"; shift 2 ;;
+        --enable-droidloom)       export PIANO_ENABLE_DROIDLOOM="$2"; shift 2 ;;
+        --enable-droidloom-gapps) export PIANO_ENABLE_DROIDLOOM_GAPPS="$2"; shift 2 ;;
         -h|--help)        usage; exit 0 ;;
         *) echo "Unknown option: $1" >&2; usage; exit 1 ;;
     esac
@@ -81,8 +86,9 @@ case "$CMD" in
     sources) python3 "$ROOT/tools/fetch-sources.py" ;;
     sunuefi) python3 "$ROOT/tools/fetch-sunuefi-release.py" ;;
     kernel)  "$ROOT/tools/build-kernel.sh" ;;
-    debs)    "$ROOT/tools/build-debs.sh" ;;
-    rootfs)  "$ROOT/tools/build-rootfs.sh" ;;
+    debs)      "$ROOT/tools/build-debs.sh" ;;
+    droidloom) "$ROOT/tools/build-droidloom-debs.sh" --no-gapps ;;
+    rootfs)    "$ROOT/tools/build-rootfs.sh" ;;
     esp)     python3 "$ROOT/tools/build-esp.py" ;;
     image)   "$ROOT/tools/build-images.sh" ;;
     all)

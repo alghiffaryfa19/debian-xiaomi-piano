@@ -20,6 +20,16 @@ on:
         options:
           - "true"
           - "false"
+      enable_droidloom:
+        description: "Include Droidloom Android runtime in rootfs"
+        required: false
+        default: false
+        type: boolean
+      enable_droidloom_gapps:
+        description: "Inject LiteGapps (Android 17 / API 37) into Droidloom"
+        required: false
+        default: true
+        type: boolean
       publish_release:
         description: "Publish generic images to GitHub Releases (blocked automatically for private builds)"
         required: true
@@ -129,6 +139,8 @@ jobs:
           PIANO_SSH_AUTHORIZED_KEYS: ${{ secrets.PIANO_SSH_AUTHORIZED_KEYS }}
           PIANO_AUTOLOGIN: ${{ github.event.inputs.autologin || 'true' }}
           PIANO_GENERIC_MODE: ${{ steps.mode.outputs.effective_mode == 'generic' && 'true' || 'false' }}
+          PIANO_ENABLE_DROIDLOOM: ${{ github.event.inputs.enable_droidloom || 'false' }}
+          PIANO_ENABLE_DROIDLOOM_GAPPS: ${{ github.event.inputs.enable_droidloom_gapps != 'false' && 'true' || 'false' }}
         run: |
           sudo -E ./build.sh rootfs
           sudo -E ./build.sh esp

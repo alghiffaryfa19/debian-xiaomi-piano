@@ -21,6 +21,8 @@ ENV_PIANO_LOCALE="${PIANO_LOCALE:-}"
 ENV_PIANO_TIMEZONE="${PIANO_TIMEZONE:-}"
 ENV_PIANO_AUTOLOGIN="${PIANO_AUTOLOGIN:-}"
 ENV_PIANO_SSH_AUTHORIZED_KEYS="${PIANO_SSH_AUTHORIZED_KEYS:-}"
+ENV_PIANO_ENABLE_DROIDLOOM="${PIANO_ENABLE_DROIDLOOM:-}"
+ENV_PIANO_ENABLE_DROIDLOOM_GAPPS="${PIANO_ENABLE_DROIDLOOM_GAPPS:-}"
 
 # 1. Load defaults.env
 source "$ROOT/config/defaults.env"
@@ -52,10 +54,12 @@ fi
 [[ -n "$ENV_PIANO_TIMEZONE" ]] && PIANO_TIMEZONE="$ENV_PIANO_TIMEZONE"
 [[ -n "$ENV_PIANO_AUTOLOGIN" ]] && PIANO_AUTOLOGIN="$ENV_PIANO_AUTOLOGIN"
 [[ -n "$ENV_PIANO_SSH_AUTHORIZED_KEYS" ]] && PIANO_SSH_AUTHORIZED_KEYS="$ENV_PIANO_SSH_AUTHORIZED_KEYS"
+[[ -n "$ENV_PIANO_ENABLE_DROIDLOOM" ]] && PIANO_ENABLE_DROIDLOOM="$ENV_PIANO_ENABLE_DROIDLOOM"
+[[ -n "$ENV_PIANO_ENABLE_DROIDLOOM_GAPPS" ]] && PIANO_ENABLE_DROIDLOOM_GAPPS="$ENV_PIANO_ENABLE_DROIDLOOM_GAPPS"
 
 export PIANO_USER PIANO_PASSWORD PIANO_PASSWORD_HASH PIANO_HOSTNAME \
        PIANO_LOCALE PIANO_TIMEZONE PIANO_AUTOLOGIN PIANO_SSH_AUTHORIZED_KEYS \
-       PIANO_GENERIC_MODE
+       PIANO_GENERIC_MODE PIANO_ENABLE_DROIDLOOM PIANO_ENABLE_DROIDLOOM_GAPPS
 
 readarray -t CFG < <(python3 - "$ROOT/config/debian-forky.json" <<'PY'
 import json, sys
@@ -128,6 +132,9 @@ echo "[rootfs] Running Hook 10: User & Auto-Login setup..."
 
 echo "[rootfs] Running Hook 20: Installing Piano kernel & hardware packages..."
 "$ROOT/rootfs/hooks/20-install-debs.sh" "$ROOTFS_DIR" "$DEBS_DIR"
+
+echo "[rootfs] Running Hook 25: Optional Droidloom Android runtime..."
+"$ROOT/rootfs/hooks/25-install-droidloom.sh" "$ROOTFS_DIR"
 
 echo "[rootfs] Running Hook 30: Injecting private per-unit files..."
 "$ROOT/rootfs/hooks/30-inject-private.sh" "$ROOTFS_DIR" "$PRIV_DIR"
