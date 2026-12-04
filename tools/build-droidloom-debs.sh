@@ -352,16 +352,22 @@ build_gapps_deb() {
   if [[ -n "$CHROOT_DIR" ]]; then
     echo "==> Running droidloom-gapps inside Debian chroot (${CHROOT_DIR})..."
     local chroot_pkgs=(aapt apksigner libarchive-tools erofs-utils attr fakeroot xz-utils)
-    local to_purge=()
+    local to_install=()
     local pkg_name
     for pkg_name in "${chroot_pkgs[@]}"; do
-      if ! chroot "$CHROOT_DIR" dpkg-query -W -f='${Status}' "$pkg_name" 2>/dev/null | grep -q "install ok installed"; then
-        to_purge+=("$pkg_name")
+      if ! chroot "$CHROOT_DIR" dpkg-query -W -f='${Status}\n' "$pkg_name" 2>/dev/null | grep -q "install ok installed"; then
+        to_install+=("$pkg_name")
       fi
     done
-    if (( ${#to_purge[@]} > 0 )); then
-      DEBIAN_FRONTEND=noninteractive chroot "$CHROOT_DIR" apt-get install -y --no-install-recommends "${to_purge[@]}"
+    local before_pkgs="${WORK_DIR}/chroot-pkgs-before.txt"
+    local after_pkgs="${WORK_DIR}/chroot-pkgs-after.txt"
+    chroot "$CHROOT_DIR" dpkg-query -W -f='${Package}\n' | sort -u > "$before_pkgs"
+    if (( ${#to_install[@]} > 0 )); then
+      DEBIAN_FRONTEND=noninteractive chroot "$CHROOT_DIR" apt-get install -y --no-install-recommends "${to_install[@]}"
     fi
+    chroot "$CHROOT_DIR" dpkg-query -W -f='${Package}\n' | sort -u > "$after_pkgs"
+    mapfile -t newly_installed < <(comm -13 "$before_pkgs" "$after_pkgs")
+
     install -Dm755 "$gapps_bin" "${CHROOT_DIR}/tmp/droidloom-gapps"
     cp -f "$gapps_zip" "${CHROOT_DIR}/tmp/LiteGapps.zip"
     rm -rf "${CHROOT_DIR}/tmp/gapps-arm64"
@@ -378,8 +384,8 @@ build_gapps_deb() {
       --base /usr/lib/droidloom/images
     mv "${CHROOT_DIR}/tmp/gapps-arm64" "$addon_dir"
     rm -f "${CHROOT_DIR}/tmp/droidloom-gapps" "${CHROOT_DIR}/tmp/LiteGapps.zip"
-    if (( ${#to_purge[@]} > 0 )); then
-      DEBIAN_FRONTEND=noninteractive chroot "$CHROOT_DIR" apt-get purge -y --auto-remove "${to_purge[@]}"
+    if (( ${#newly_installed[@]} > 0 )); then
+      DEBIAN_FRONTEND=noninteractive chroot "$CHROOT_DIR" apt-get purge -y "${newly_installed[@]}"
     fi
   else
     for cmd in aapt2 apksigner bsdtar dump.erofs fsck.erofs mkfs.erofs getfattr setfattr fakeroot xz; do
