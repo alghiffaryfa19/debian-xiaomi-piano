@@ -351,7 +351,17 @@ build_gapps_deb() {
 
   if [[ -n "$CHROOT_DIR" ]]; then
     echo "==> Running droidloom-gapps inside Debian chroot (${CHROOT_DIR})..."
-    DEBIAN_FRONTEND=noninteractive chroot "$CHROOT_DIR" apt-get install -y aapt apksigner
+    local chroot_pkgs=(aapt apksigner libarchive-tools erofs-utils attr fakeroot xz-utils)
+    local to_purge=()
+    local pkg_name
+    for pkg_name in "${chroot_pkgs[@]}"; do
+      if ! chroot "$CHROOT_DIR" dpkg-query -W -f='${Status}' "$pkg_name" 2>/dev/null | grep -q "install ok installed"; then
+        to_purge+=("$pkg_name")
+      fi
+    done
+    if (( ${#to_purge[@]} > 0 )); then
+      DEBIAN_FRONTEND=noninteractive chroot "$CHROOT_DIR" apt-get install -y --no-install-recommends "${to_purge[@]}"
+    fi
     install -Dm755 "$gapps_bin" "${CHROOT_DIR}/tmp/droidloom-gapps"
     cp -f "$gapps_zip" "${CHROOT_DIR}/tmp/LiteGapps.zip"
     rm -rf "${CHROOT_DIR}/tmp/gapps-arm64"
@@ -368,9 +378,11 @@ build_gapps_deb() {
       --base /usr/lib/droidloom/images
     mv "${CHROOT_DIR}/tmp/gapps-arm64" "$addon_dir"
     rm -f "${CHROOT_DIR}/tmp/droidloom-gapps" "${CHROOT_DIR}/tmp/LiteGapps.zip"
-    DEBIAN_FRONTEND=noninteractive chroot "$CHROOT_DIR" apt-get purge -y --auto-remove aapt apksigner
+    if (( ${#to_purge[@]} > 0 )); then
+      DEBIAN_FRONTEND=noninteractive chroot "$CHROOT_DIR" apt-get purge -y --auto-remove "${to_purge[@]}"
+    fi
   else
-    for cmd in aapt2 apksigner dump.erofs fsck.erofs mkfs.erofs getfattr setfattr fakeroot; do
+    for cmd in aapt2 apksigner bsdtar dump.erofs fsck.erofs mkfs.erofs getfattr setfattr fakeroot xz; do
       command -v "$cmd" >/dev/null || { echo "Missing host command for GApps build: $cmd" >&2; exit 1; }
     done
     local base_dir="${WORK_DIR}/base-images"
