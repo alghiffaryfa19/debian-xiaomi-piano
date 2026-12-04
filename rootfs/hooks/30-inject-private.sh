@@ -52,7 +52,7 @@ if [[ -n "$PRIV_DIR" && -d "$PRIV_DIR" ]]; then
 
     # 4. Private sensor registry
     if [[ -f "$PRIV_DIR/device/sensor-registry.tar" ]]; then
-        tar -xf "$PRIV_DIR/device/sensor-registry.tar" -C "$ROOTFS"
+        tar --no-same-owner --no-same-permissions -xf "$PRIV_DIR/device/sensor-registry.tar" -C "$ROOTFS"
         if [[ -d "$ROOTFS/usr/share/piano/sensors/registry-private" ]]; then
             chown -R 0:0 "$ROOTFS/usr/share/piano/sensors/registry-private"
             HAS_SENSORS="true"

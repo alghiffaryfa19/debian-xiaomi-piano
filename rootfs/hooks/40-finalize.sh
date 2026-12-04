@@ -67,4 +67,9 @@ rm -f /var/lib/dbus/machine-id
 ln -sf /etc/machine-id /var/lib/dbus/machine-id
 CHROOT_EOF
 
+# Ensure root ownership (0:0) and 0755 permissions on top-level system directories
+# (required by droidloom-supervisor; guards against tar/deb extraction overrides).
+chown 0:0 "$ROOTFS" "$ROOTFS/etc" "$ROOTFS/usr" "$ROOTFS/usr/bin" "$ROOTFS/usr/lib" "$ROOTFS/usr/local" "$ROOTFS/usr/share"
+chmod 0755 "$ROOTFS" "$ROOTFS/etc" "$ROOTFS/usr" "$ROOTFS/usr/bin" "$ROOTFS/usr/lib" "$ROOTFS/usr/local" "$ROOTFS/usr/share"
+
 echo "[40-finalize] Rootfs finalization complete."
