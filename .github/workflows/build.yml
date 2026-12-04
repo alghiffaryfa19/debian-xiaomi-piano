@@ -50,7 +50,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             android-sdk-libsparse-utils bc bison build-essential \
             ca-certificates ccache cpio curl debootstrap device-tree-compiler \
-            dosfstools dpkg-dev e2fsprogs fdisk flex gdisk git kmod \
+            dosfstools dpkg-dev dwarves e2fsprogs fdisk flex gdisk git kmod \
             libdw-dev libelf-dev libglib2.0-dev libglib2.0-dev-bin \
             libgudev-1.0-dev libgusb-dev libnss3-dev libpixman-1-dev \
             libssl-dev meson mmdebstrap mtools ninja-build openssl parted \

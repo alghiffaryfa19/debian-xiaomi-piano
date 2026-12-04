@@ -3,10 +3,10 @@
   "kernel": {
     "name": "linux-sm8750",
     "url": "https://github.com/yzddmr6/linux-sm8750.git",
-    "commit": "923afcd8b90b809a1a2925408b03434fe92df3ce",
+    "commit": "e87020348141086978e542fcd9661fbf4359e82a",
     "branch": "main",
     "upstream_tag": "v7.4-rc2",
-    "kernel_release": "7.4.0-rc2-piano112",
+    "kernel_release": "7.4.0-rc2-piano113",
     "dtb": "arch/arm64/boot/dts/qcom/sm8750-xiaomi-piano-desktop.dtb",
     "release_config_fragments": [
       "arch/arm64/configs/sm8750-netfilter.config",
@@ -32,7 +32,7 @@
   "mainline_ref": {
     "name": "xiaomipad-8pro-mainline",
     "url": "https://github.com/yzddmr6/xiaomipad-8pro-mainline.git",
-    "commit": "432319a0b76e62dcbf38c3d7d4a30f0748645979",
+    "commit": "8eb77f92db53d23fa167d561a4bda751da9ff304",
     "apt_release_url": "https://github.com/yzddmr6/xiaomipad-8pro-mainline/releases/download/apt"
   },
   "sunuefi": {
