@@ -89,6 +89,7 @@
     "gdm3",
     "gnome-session",
     "gnome-shell",
+    "gnome-terminal",
     "mutter",
     "gnome-settings-daemon",
     "gnome-control-center",
