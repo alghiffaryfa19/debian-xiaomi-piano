@@ -87,6 +87,12 @@ LOCAL_SUFFIX="-${KRELEASE##*-}"
     --disable LOCALVERSION_AUTO \
     --disable MODVERSIONS
 
+if [[ -n "${SUDO_USER:-}" && -d "/home/${SUDO_USER}/.cargo/bin" ]]; then
+    export PATH="/home/${SUDO_USER}/.cargo/bin:$PATH"
+    export RUSTUP_HOME="${RUSTUP_HOME:-/home/${SUDO_USER}/.rustup}"
+    export CARGO_HOME="${CARGO_HOME:-/home/${SUDO_USER}/.cargo}"
+fi
+
 if ! make "${MAKE_ARGS[@]}" rustavailable >/dev/null 2>&1; then
     echo "[kernel] Kernel Rust toolchain not installed on runner; disabling CONFIG_RUST for GCC build"
     "$KSRC/scripts/config" --file "$KOUT/.config" \

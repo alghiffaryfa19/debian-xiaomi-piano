@@ -69,7 +69,8 @@ jobs:
           Description: GNOME Settings Daemon Mobile for Debian 14 (Forky)
           EOF
 
-          dpkg-deb --build deb ../gsd-mobile.deb
+          chmod 0755 deb deb/usr
+          dpkg-deb --root-owner-group --build deb ../gsd-mobile.deb
 
       - name: Upload gsd-mobile.deb artifact
         uses: actions/upload-artifact@v4
@@ -162,7 +163,8 @@ jobs:
           EOF
           chmod 0755 deb/DEBIAN/postinst
 
-          dpkg-deb --build deb ../mutter-mobile.deb
+          chmod 0755 deb deb/usr
+          dpkg-deb --root-owner-group --build deb ../mutter-mobile.deb
 
       - name: Upload mutter-mobile.deb artifact
         uses: actions/upload-artifact@v4
@@ -298,7 +300,8 @@ jobs:
           Description: GNOME Shell Mobile for Debian 14 (Forky)
           EOF
 
-          dpkg-deb --build deb ../gnome-shell-mobile.deb
+          chmod 0755 deb deb/usr
+          dpkg-deb --root-owner-group --build deb ../gnome-shell-mobile.deb
 
       - name: Collect all GNOME Mobile .deb packages
         run: |
