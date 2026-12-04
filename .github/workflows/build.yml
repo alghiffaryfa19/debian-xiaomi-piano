@@ -78,10 +78,9 @@ jobs:
           fi
           rustup toolchain install 1.85.0 --profile minimal --component rust-src
           rustup default 1.85.0
-          curl -fsSL https://github.com/rust-lang/rust-bindgen/releases/download/v0.71.1/bindgen-cli-aarch64-unknown-linux-gnu.tar.xz -o /tmp/bindgen.tar.xz
-          tar -xf /tmp/bindgen.tar.xz -C /tmp
-          sudo install -m 0755 /tmp/bindgen-cli-aarch64-unknown-linux-gnu/bindgen /usr/local/bin/bindgen
-          rm -rf /tmp/bindgen.tar.xz /tmp/bindgen-cli-aarch64-unknown-linux-gnu
+          if ! command -v bindgen >/dev/null 2>&1 || [[ "$(bindgen --version)" != "bindgen 0.71.1" ]]; then
+            cargo install --locked bindgen-cli --version 0.71.1
+          fi
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
       - name: Run pre-build sanity & leak checks
