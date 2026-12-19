@@ -21,7 +21,8 @@
       "arch/arm64/configs/piano-release.config"
     ],
     "extra_config_fragments": [
-      "kernel/configs/piano-debian-sunuefi.config"
+      "kernel/configs/piano-debian-sunuefi.config",
+      "kernel/configs/piano-ppp.config"
     ],
     "patches": [
       "kernel/patches/0001-arm64-dts-qcom-piano-add-fingerprint.patch",
