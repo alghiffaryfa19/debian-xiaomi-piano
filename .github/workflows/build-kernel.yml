@@ -1,0 +1,88 @@
+name: Build Piano Kernel (.deb)
+
+on:
+  workflow_dispatch:
+    inputs:
+      force_rebuild:
+        description: "Force kernel rebuild even if cached .deb exists"
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  build-kernel:
+    name: Native ARM64 Kernel Build (linux-image .deb)
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install kernel build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ca-certificates ccache curl dwarves \
+            flex git kmod libclang-dev libelf-dev libssl-dev python3 \
+            rsync xz-utils
+
+      - name: Setup Rust kernel toolchain (for Rust Binder / Droidloom)
+        run: |
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.85.0
+            export PATH="$HOME/.cargo/bin:$PATH"
+          fi
+          rustup toolchain install 1.85.0 --profile minimal --component rust-src
+          rustup default 1.85.0
+          if ! command -v bindgen >/dev/null 2>&1 || [[ "$(bindgen --version)" != "bindgen 0.71.1" ]]; then
+            cargo install --locked bindgen-cli --version 0.71.1
+          fi
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Run pre-build sanity & leak checks
+        run: ./build.sh check
+
+      - name: Cache built kernel .deb package
+        id: cache-kernel-deb
+        if: ${{ github.event.inputs.force_rebuild != true }}
+        uses: actions/cache@v4
+        with:
+          path: build/debs/linux-image-*_arm64.deb
+          key: kernel-deb-arm64-${{ hashFiles('config/sources.json', 'kernel/**', 'tools/build-kernel.sh') }}
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: kernel-ccache-arm64-${{ hashFiles('config/sources.json') }}-${{ github.run_id }}
+          restore-keys: |
+            kernel-ccache-arm64-${{ hashFiles('config/sources.json') }}-
+            build-cache-arm64-${{ hashFiles('config/sources.json') }}-
+
+      - name: Fetch kernel, fingerprint, and v4l2loopback sources
+        if: ${{ steps.cache-kernel-deb.outputs.cache-hit != 'true' }}
+        run: |
+          python3 tools/fetch-sources.py --only kernel
+          python3 tools/fetch-sources.py --only fingerprint
+          python3 tools/fetch-sources.py --only mainline_ref
+
+      - name: Build Linux kernel & out-of-tree modules (.deb)
+        env:
+          FORCE_KERNEL_REBUILD: ${{ github.event.inputs.force_rebuild == true && '1' || '0' }}
+        run: ./build.sh kernel
+
+      - name: Generate checksums
+        run: |
+          cd build/debs
+          sha256sum linux-image-*_arm64.deb > SHA256SUMS
+          ls -lh linux-image-*_arm64.deb SHA256SUMS
+
+      - name: Upload kernel .deb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: piano-kernel-deb-arm64
+          path: |
+            build/debs/linux-image-*_arm64.deb
+            build/debs/SHA256SUMS
+          retention-days: 14
