@@ -270,6 +270,16 @@ jobs:
               target + "\n\n    cancel() {\n        this.cancelUnlock();\n    }",
               1,
           ))
+
+          ap = pathlib.Path("js/gdm/authPrompt.js")
+          ap_text = ap.read_text()
+          ap_target = "        if (this._queryingService)\n            this._completePendingCallback(this._entry.text);"
+          assert ap_target in ap_text, "_activateNext queryingService check not found"
+          ap.write_text(ap_text.replace(
+              ap_target,
+              "        if (this._queryingService && this._pendingCallback)\n            this._completePendingCallback(this._entry.text);",
+              1,
+          ))
           PY
 
       - name: Build & Package gnome-shell-mobile.deb
