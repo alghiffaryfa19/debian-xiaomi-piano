@@ -32,6 +32,7 @@ Options (for rootfs / all):
   --password <pass>         Override PIANO_PASSWORD
   --password-hash <hash>    Override PIANO_PASSWORD_HASH
   --autologin <true|false>              Override PIANO_AUTOLOGIN (default: true)
+  --wlan-region <global|cn|auto>        WLAN board file region (default: global)
   --enable-droidloom <true|false>       Include Droidloom Android runtime in rootfs (default: false)
   --enable-droidloom-gapps <true|false> Inject LiteGapps when Droidloom is enabled (default: true)
 EOF
@@ -53,6 +54,7 @@ while [[ $# -gt 0 ]]; do
         --password)       export PIANO_PASSWORD="$2"; shift 2 ;;
         --password-hash)  export PIANO_PASSWORD_HASH="$2"; shift 2 ;;
         --autologin)              export PIANO_AUTOLOGIN="$2"; shift 2 ;;
+        --wlan-region)            export PIANO_WLAN_REGION="$2"; shift 2 ;;
         --enable-droidloom)       export PIANO_ENABLE_DROIDLOOM="$2"; shift 2 ;;
         --enable-droidloom-gapps) export PIANO_ENABLE_DROIDLOOM_GAPPS="$2"; shift 2 ;;
         -h|--help)        usage; exit 0 ;;

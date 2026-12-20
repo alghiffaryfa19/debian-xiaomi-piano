@@ -22,6 +22,7 @@ UNITS=(
     piano-hexagonrpcd-sns.service
     iio-sensor-proxy.service
     piano-camerad.service
+    piano-wlan-region.service
     systemd-timesyncd.service
 )
 
@@ -66,6 +67,32 @@ rm -f /etc/ssh/ssh_host_*
 rm -f /var/lib/dbus/machine-id
 ln -sf /etc/machine-id /var/lib/dbus/machine-id
 CHROOT_EOF
+
+# Configure WLAN board file region (SunUEFI omits Android's hwid.hwid_value on /proc/cmdline)
+WLAN_REGION="${PIANO_WLAN_REGION:-global}"
+case "$WLAN_REGION" in
+    global)
+        mkdir -p "$ROOTFS/etc/systemd/system/piano-wlan-region.service.d"
+        cat > "$ROOTFS/etc/systemd/system/piano-wlan-region.service.d/region.conf" <<'EOF'
+[Service]
+ExecStart=
+ExecStart=/bin/sh -c 'test -f /usr/lib/firmware/piano-region-gl/ath12k/WCN7860/hw2.0/board.bin && printf "/usr/lib/firmware/piano-region-gl" > /sys/module/firmware_class/parameters/path'
+EOF
+        echo "[40-finalize] Configured WLAN board file region: global (piano-region-gl)"
+        ;;
+    cn)
+        rm -f "$ROOTFS/etc/systemd/system/piano-wlan-region.service.d/region.conf"
+        echo "[40-finalize] Configured WLAN board file region: cn (default board.bin)"
+        ;;
+    auto)
+        rm -f "$ROOTFS/etc/systemd/system/piano-wlan-region.service.d/region.conf"
+        echo "[40-finalize] Configured WLAN board file region: auto (cmdline hwid.hwid_value)"
+        ;;
+    *)
+        echo "ERROR: Invalid PIANO_WLAN_REGION='$WLAN_REGION' (expected: global|cn|auto)" >&2
+        exit 1
+        ;;
+esac
 
 # Ensure root ownership (0:0) and 0755 permissions on top-level system directories
 # (required by droidloom-supervisor; guards against tar/deb extraction overrides).

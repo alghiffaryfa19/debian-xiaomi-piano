@@ -20,6 +20,15 @@ on:
         options:
           - "true"
           - "false"
+      wlan_region:
+        description: "WLAN board file region ('global' for international units under SunUEFI, 'cn' for China, 'auto' for cmdline hwid)"
+        required: false
+        default: "global"
+        type: choice
+        options:
+          - global
+          - cn
+          - auto
       enable_droidloom:
         description: "Include Droidloom Android runtime in rootfs"
         required: false
@@ -151,6 +160,7 @@ jobs:
           PIANO_PASSWORD_HASH: ${{ secrets.PIANO_PASSWORD_HASH }}
           PIANO_SSH_AUTHORIZED_KEYS: ${{ secrets.PIANO_SSH_AUTHORIZED_KEYS }}
           PIANO_AUTOLOGIN: ${{ github.event.inputs.autologin || 'true' }}
+          PIANO_WLAN_REGION: ${{ github.event.inputs.wlan_region || 'global' }}
           PIANO_GENERIC_MODE: ${{ steps.mode.outputs.effective_mode == 'generic' && 'true' || 'false' }}
           PIANO_ENABLE_DROIDLOOM: ${{ github.event.inputs.enable_droidloom || 'false' }}
           PIANO_ENABLE_DROIDLOOM_GAPPS: ${{ github.event.inputs.enable_droidloom_gapps != 'false' && 'true' || 'false' }}
