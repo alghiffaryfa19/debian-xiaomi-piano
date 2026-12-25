@@ -272,44 +272,51 @@ jobs:
           )
 
           # Ensure 6-digit PIN auto-submit never gets permanently stuck spinning
-          pin_target = """                if (textLen === 6 && pinEntryIndicator.visible) {
-                    pinEntryIndicator.setIsLoading(true);
-                    this._authPrompt._entry.clutter_text.activate();
-                }"""
-          pin_replacement = """                if (textLen === 6 && pinEntryIndicator.visible) {
-                    pinEntryIndicator.setIsLoading(true);
-                    this._authPrompt.updateSensitivity({sensitive: true});
-                    if (this._pinWatchdogId) {
-                        GLib.source_remove(this._pinWatchdogId);
-                        this._pinWatchdogId = 0;
-                    }
-                    this._pinWatchdogId = GLib.timeout_add_seconds(
-                        GLib.PRIORITY_DEFAULT,
-                        6,
-                        () => {
-                            this._pinWatchdogId = 0;
-                            if (this._authPrompt && this._pinEntryIndicator)
-                                this._fail();
-                            return GLib.SOURCE_REMOVE;
-                        }
-                    );
-                    this._authPrompt._entry.clutter_text.activate();
-                }"""
+          pin_target = (
+              "                if (textLen === 6 && pinEntryIndicator.visible) {\n"
+              "                    pinEntryIndicator.setIsLoading(true);\n"
+              "                    this._authPrompt._entry.clutter_text.activate();\n"
+              "                }"
+          )
+          pin_replacement = (
+              "                if (textLen === 6 && pinEntryIndicator.visible) {\n"
+              "                    pinEntryIndicator.setIsLoading(true);\n"
+              "                    this._authPrompt.updateSensitivity({sensitive: true});\n"
+              "                    if (this._pinWatchdogId) {\n"
+              "                        GLib.source_remove(this._pinWatchdogId);\n"
+              "                        this._pinWatchdogId = 0;\n"
+              "                    }\n"
+              "                    this._pinWatchdogId = GLib.timeout_add_seconds(\n"
+              "                        GLib.PRIORITY_DEFAULT,\n"
+              "                        6,\n"
+              "                        () => {\n"
+              "                            this._pinWatchdogId = 0;\n"
+              "                            if (this._authPrompt && this._pinEntryIndicator)\n"
+              "                                this._fail();\n"
+              "                            return GLib.SOURCE_REMOVE;\n"
+              "                        }\n"
+              "                    );\n"
+              "                    this._authPrompt._entry.clutter_text.activate();\n"
+              "                }"
+          )
           assert pin_target in ud_text, "PIN auto-submit block not found in unlockDialog.js"
           ud_text = ud_text.replace(pin_target, pin_replacement, 1)
 
           # Ensure _showPrompt() refreshes stale PAM session & sensitivity
-          sp_target = """    _showPrompt() {
-        if (this._activePage === this._promptBox)
-            return;"""
-          sp_replacement = """    _showPrompt() {
-        if (this._authPrompt && !this._authPrompt._pendingCallback) {
-            this._authPrompt.reset();
-            this._authPrompt.updateSensitivity({sensitive: true});
-        }
-
-        if (this._activePage === this._promptBox)
-            return;"""
+          sp_target = (
+              "    _showPrompt() {\n"
+              "        if (this._activePage === this._promptBox)\n"
+              "            return;"
+          )
+          sp_replacement = (
+              "    _showPrompt() {\n"
+              "        if (this._authPrompt && !this._authPrompt._pendingCallback) {\n"
+              "            this._authPrompt.reset();\n"
+              "            this._authPrompt.updateSensitivity({sensitive: true});\n"
+              "        }\n\n"
+              "        if (this._activePage === this._promptBox)\n"
+              "            return;"
+          )
           assert sp_target in ud_text, "_showPrompt() not found in unlockDialog.js"
           ud_text = ud_text.replace(sp_target, sp_replacement, 1)
 
