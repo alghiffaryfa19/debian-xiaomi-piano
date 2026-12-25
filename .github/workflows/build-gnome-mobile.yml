@@ -265,11 +265,68 @@ jobs:
           ud_text = ud.read_text()
           target = "    cancelUnlock() {\n        this._showClock();\n    }"
           assert target in ud_text, "cancelUnlock() not found"
-          ud.write_text(ud_text.replace(
+          ud_text = ud_text.replace(
               target,
               target + "\n\n    cancel() {\n        this.cancelUnlock();\n    }",
               1,
-          ))
+          )
+
+          # Ensure 6-digit PIN auto-submit never gets permanently stuck spinning
+          pin_target = """                if (textLen === 6 && pinEntryIndicator.visible) {
+                    pinEntryIndicator.setIsLoading(true);
+                    this._authPrompt._entry.clutter_text.activate();
+                }"""
+          pin_replacement = """                if (textLen === 6 && pinEntryIndicator.visible) {
+                    pinEntryIndicator.setIsLoading(true);
+                    this._authPrompt.updateSensitivity({sensitive: true});
+                    if (this._pinWatchdogId) {
+                        GLib.source_remove(this._pinWatchdogId);
+                        this._pinWatchdogId = 0;
+                    }
+                    this._pinWatchdogId = GLib.timeout_add_seconds(
+                        GLib.PRIORITY_DEFAULT,
+                        6,
+                        () => {
+                            this._pinWatchdogId = 0;
+                            if (this._authPrompt && this._pinEntryIndicator)
+                                this._fail();
+                            return GLib.SOURCE_REMOVE;
+                        }
+                    );
+                    this._authPrompt._entry.clutter_text.activate();
+                }"""
+          assert pin_target in ud_text, "PIN auto-submit block not found in unlockDialog.js"
+          ud_text = ud_text.replace(pin_target, pin_replacement, 1)
+
+          # Ensure _showPrompt() refreshes stale PAM session & sensitivity
+          sp_target = """    _showPrompt() {
+        if (this._activePage === this._promptBox)
+            return;"""
+          sp_replacement = """    _showPrompt() {
+        if (this._authPrompt && !this._authPrompt._pendingCallback) {
+            this._authPrompt.reset();
+            this._authPrompt.updateSensitivity({sensitive: true});
+        }
+
+        if (this._activePage === this._promptBox)
+            return;"""
+          assert sp_target in ud_text, "_showPrompt() not found in unlockDialog.js"
+          ud_text = ud_text.replace(sp_target, sp_replacement, 1)
+
+          # Clear PIN watchdog on _fail(), _onReset(), and _maybeDestroyAuthPrompt()
+          for hook in [
+              "    _fail() {\n        this._pinEntryIndicator.setIsLoading(false);",
+              "    _onReset(authPrompt, resetType) {\n        this._pinEntryIndicator.setIsLoading(false);",
+              "    _maybeDestroyAuthPrompt() {",
+          ]:
+              assert hook in ud_text, f"{hook} not found in unlockDialog.js"
+              ud_text = ud_text.replace(
+                  hook,
+                  hook + "\n        if (this._pinWatchdogId) {\n            GLib.source_remove(this._pinWatchdogId);\n            this._pinWatchdogId = 0;\n        }",
+                  1,
+              )
+
+          ud.write_text(ud_text)
 
           ap = pathlib.Path("js/gdm/authPrompt.js")
           ap_text = ap.read_text()
